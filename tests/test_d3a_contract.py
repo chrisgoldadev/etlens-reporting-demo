@@ -13,6 +13,9 @@ MANIFEST_PATH = POWER_QUERY_DIR / "manifest.json"
 MATRIX_PATH = REPOSITORY_ROOT / "tests" / "d3a_scenario_matrix.json"
 KPI_PATH = REPOSITORY_ROOT / "tests" / "d3a_expected_kpis.json"
 OPERATOR_SCRIPT = REPOSITORY_ROOT / "scripts" / "build_technical_workbook.ps1"
+NATIVE_OPERATOR_SCRIPT = REPOSITORY_ROOT / "scripts" / "run_d3a_native_validation.ps1"
+OPERATOR_CASES = REPOSITORY_ROOT / "tests" / "d3a_operator_cases.json"
+CONFIGURATION_CASES = REPOSITORY_ROOT / "tests" / "d3a_configuration_cases.json"
 
 
 def load_manifest() -> dict[str, object]:
@@ -145,3 +148,67 @@ def test_operator_script_is_explicit_and_does_not_use_destructive_process_contro
     for forbidden in ("taskkill", "stop-process", "set-executionpolicy -scope localmachine", "trustcenter"):
         assert forbidden not in lowered
     assert not re.search(r"(?:/workspace|/home/|/Users/|[A-Za-z]:\\)", script.replace("C:\\ETLens", ""))
+
+
+def test_cr_d3_01_configuration_precedence_and_typed_snapshot_contract() -> None:
+    plants = (POWER_QUERY_DIR / "cfg_Plants.m").read_text(encoding="utf-8")
+    settings = (POWER_QUERY_DIR / "cfg_Settings.m").read_text(encoding="utf-8")
+    validation = (POWER_QUERY_DIR / "dq_Validation.m").read_text(encoding="utf-8")
+    reader = (POWER_QUERY_DIR / "fn_ReadOperations.m").read_text(encoding="utf-8")
+    discovery = (POWER_QUERY_DIR / "stg_SourceFiles.m").read_text(encoding="utf-8")
+    for token in (
+        "ExpectedKeys",
+        "DUPLICATE_PLANT_CONFIGURATION",
+        "MISSING_PLANT_CONFIGURATION",
+        "UNEXPECTED_PLANT_CONFIGURATION",
+        "DUPLICATE_SETTINGS_KEY",
+        "MISSING_SETTINGS_KEY",
+        "INVALID_SETTINGS_VALUE",
+    ):
+        assert token in plants + settings
+    assert "ConfigurationHasErrors" in discovery
+    assert "CanEvaluateBusinessRules" in validation
+    assert "DateTimeZone.FixedUtcNow" in validation
+    assert "DateTimeZone.UtcNow" not in validation
+    assert "Table.Distinct" not in plants + settings
+    assert "Table.TransformColumnTypes" in (POWER_QUERY_DIR / "fact_Operations.m").read_text(encoding="utf-8")
+    for token in ("UNREADABLE_OPERATIONS_TABLE", "OUT_OF_RANGE", "Table.SelectColumns", "__RowReference"):
+        assert token in reader
+
+
+def test_native_operator_harness_is_versioned_and_safe() -> None:
+    script = NATIVE_OPERATOR_SCRIPT.read_text(encoding="utf-8")
+    cases = json.loads(OPERATOR_CASES.read_text(encoding="utf-8"))
+    assert "WorkbookTemplate" in script
+    for token in (
+        "RefreshAll",
+        "CalculateUntilAsyncQueriesDone",
+        "Timeout",
+        "SnapshotId",
+        "EvaluationTimestampUtc",
+        "expected_fact_rows",
+        "expected_aggregate_rows",
+        "d3a-native-validation.json",
+        "d3a-native-validation.csv",
+        "NOT RUN",
+        "S27",
+    ):
+        assert token in script
+    lowered = script.lower()
+    for forbidden in ("taskkill", "stop-process", "trustcenter", "set-executionpolicy"):
+        assert forbidden not in lowered
+    assert cases["sequences"][0]["cases"][:3] == [
+        "S01-baseline",
+        "S02-update",
+        "S03-missing-expected-file",
+    ]
+    assert any(case["name"] == "controlled-interruption-and-recovery" for case in cases["additional_cases"])
+
+
+def test_invalid_configuration_cases_are_separate_from_the_30_scenario_oracle() -> None:
+    cases = json.loads(CONFIGURATION_CASES.read_text(encoding="utf-8"))["cases"]
+    central = json.loads(EXPECTED_PATH.read_text(encoding="utf-8"))
+    assert len(central) == 30
+    assert len(cases) >= 5
+    assert not {case["name"] for case in cases} & {row["scenario"] for row in central}
+    assert all(case["expected_status"] == "INVALID" for case in cases)

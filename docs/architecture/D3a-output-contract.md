@@ -2,7 +2,7 @@
 
 ## Snapshot identity
 
-`fact_Operations` is the authoritative physical load. Every row from one evaluation carries the same `SnapshotId`, `EvaluationTimestampUtc`, and `Status`. `SnapshotId` is generated from a UTC completion timestamp using `yyyyMMddTHHmmss.fffZ`; it identifies an evaluation, not a refresh attempt.
+`fact_Operations` is the authoritative physical load. Every row from one evaluation carries the same `SnapshotId`, `EvaluationTimestampUtc`, and `Status`. Both identity values are created once with `DateTimeZone.FixedUtcNow()`; `EvaluationTimestampUtc` is stable ISO-8601 UTC text and `SnapshotId` is its compact UTC identifier. They identify one completed evaluation, not a refresh attempt.
 
 ## Record types
 
@@ -33,4 +33,4 @@ For `INVALID`, only `STATUS` and `DIAGNOSTIC` records are emitted. `FACT` and `A
 5. Filter `RecordType = STATUS` for the status card and last completed evaluation timestamp.
 6. If `Status = INVALID`, suppress all KPI cards, trends, and plant comparisons even if cached cells exist.
 
-The contract does not promise atomic behavior for an unexpected Excel engine crash or cancellation. The operator must verify the status record and timestamp after Refresh All; D3c/D5 must record the observed behavior before release decisions.
+The contract does not promise atomic behavior for an unexpected Excel engine crash or cancellation. A cached last-completed snapshot must never be reported as proof of the cancelled attempt. The operator must verify the status record, identity and timestamp after Refresh All; D3c/D5 must record the observed behavior before release decisions.

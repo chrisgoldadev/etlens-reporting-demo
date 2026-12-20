@@ -8,12 +8,18 @@ let
     ),
     Diagnostic = (severity as text, code as text, sourceFile as nullable text, plant as nullable text, message as text) as record =>
         [Severity = severity, Code = code, SourceFile = sourceFile, Plant = plant, WeekStart = null, RowReference = null, Message = message],
-    Plants = cfg_Plants,
+    PlantConfig = cfg_Plants,
+    SettingsConfig = cfg_Settings,
+    Plants = PlantConfig[Plants],
     ExpectedNames = Plants[NormalizedFileName],
-    SourceFolder = cfg_Settings[SourceFolder],
-    FolderResult = if SourceFolder = null or Text.Trim(SourceFolder) = "" then null else try Folder.Contents(SourceFolder),
+    SourceFolder = SettingsConfig[SourceFolder],
+    ConfigurationDiagnostics = Table.Combine({PlantConfig[Diagnostics], SettingsConfig[Diagnostics]}),
+    ConfigurationHasErrors = Table.RowCount(Table.SelectRows(ConfigurationDiagnostics, each [Severity] = "ERROR")) > 0,
+    FolderResult = if ConfigurationHasErrors or SourceFolder = null or Text.Trim(SourceFolder) = "" then null else try Folder.Contents(SourceFolder),
     FolderError =
-        if FolderResult = null then
+        if ConfigurationHasErrors then
+            EmptyDiagnostics
+        else if FolderResult = null then
             #table(Table.ColumnNames(EmptyDiagnostics), {Record.FieldValues(Diagnostic("ERROR", "INVALID_FOLDER_CONFIGURATION", null, null, "The configured source folder is empty or unavailable."))})
         else if FolderResult[HasError] then
             #table(Table.ColumnNames(EmptyDiagnostics), {Record.FieldValues(Diagnostic("ERROR", "INVALID_FOLDER_CONFIGURATION", null, null, "The configured source folder could not be enumerated."))})
@@ -96,9 +102,9 @@ let
             EmptyDiagnostics
         else
             #table(Table.ColumnNames(EmptyDiagnostics), {Record.FieldValues(Diagnostic("INFO", "INFO_SUBFOLDER_IGNORED", null, null, "Subfolders were ignored; discovery is direct-level only."))}),
-    Diagnostics = Table.Combine({FolderError, DuplicateDiagnostics, MissingDiagnostics, LockDiagnostics, UnrelatedDiagnostics, SubfolderDiagnostics}),
+    Diagnostics = Table.Combine({ConfigurationDiagnostics, FolderError, DuplicateDiagnostics, MissingDiagnostics, LockDiagnostics, UnrelatedDiagnostics, SubfolderDiagnostics}),
     Result = [
-        Files = UniqueFiles,
+        Files = if ConfigurationHasErrors then Table.FromRecords({}, Table.ColumnNames(EmptyFiles)) else UniqueFiles,
         Diagnostics = Diagnostics,
         Status = if Table.RowCount(Table.SelectRows(Diagnostics, each [Severity] = "ERROR")) > 0 then "INVALID" else "VALID"
     ]

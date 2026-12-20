@@ -58,6 +58,19 @@ let
                 ]
             ),
     Records = List.Combine({{StatusRecord}, DiagnosticRecords, FactRecords, AggregateRecords}),
-    Result = Table.FromRecords(Records, SnapshotColumns, MissingField.UseNull)
+    Result = Table.FromRecords(Records, SnapshotColumns, MissingField.UseNull),
+    TypedResult = Table.TransformColumnTypes(
+        Result,
+        {
+            {"RecordType", type text}, {"SnapshotId", type text}, {"EvaluationTimestampUtc", type text}, {"Status", type text},
+            {"Severity", type text}, {"Code", type text}, {"Message", type text}, {"SourceFile", type text}, {"SourceRow", Int64.Type},
+            {"Plant", type text}, {"WeekStart", type date}, {"PlannedUnits", Int64.Type}, {"ProducedUnits", Int64.Type},
+            {"ScrapUnits", Int64.Type}, {"GoodUnits", Int64.Type}, {"MetricLevel", type text}, {"MetricScope", type text},
+            {"PlannedTotal", Int64.Type}, {"ProducedTotal", Int64.Type}, {"ScrapTotal", Int64.Type}, {"GoodTotal", Int64.Type},
+            {"Attainment", type number}, {"ScrapRate", type number}, {"FileCount", Int64.Type}, {"RowCount", Int64.Type},
+            {"WeekCount", Int64.Type}, {"FirstWeek", type date}, {"LastWeek", type date}, {"DiagnosticCount", Int64.Type},
+            {"ErrorCount", Int64.Type}, {"WarningCount", Int64.Type}
+        }
+    )
 in
-    Result
+    TypedResult

@@ -13,18 +13,51 @@ param(
     [switch]$Force
 )
 
-# D3a operator utility. This script is intentionally Windows/Excel-only and is
-# not executed in the Linux development environment. The load API is marked
-# unverified until a real Microsoft 365 Excel Desktop run confirms it.
+# Windows/Excel-only preparation utility. It creates a technical workbook in
+# an operator-owned evidence directory. Native Power Query execution remains
+# unverified until the separate operator harness is run on Windows.
 $ErrorActionPreference = "Stop"
 $exitCode = 0
 $excel = $null
 $workbook = $null
+$validatedLogPath = $null
+
+function Normalize-DirectoryPath {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $full = [System.IO.Path]::GetFullPath($Path)
+    return $full.TrimEnd([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+}
+
+function Test-PathWithin {
+    param([Parameter(Mandatory = $true)][string]$Candidate, [Parameter(Mandatory = $true)][string]$Parent)
+    $candidateValue = (Normalize-DirectoryPath $Candidate) + [System.IO.Path]::DirectorySeparatorChar
+    $parentValue = (Normalize-DirectoryPath $Parent) + [System.IO.Path]::DirectorySeparatorChar
+    return $candidateValue.StartsWith($parentValue, [System.StringComparison]::OrdinalIgnoreCase)
+}
+
+function Assert-NoReparsePoint {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $current = [System.IO.Path]::GetFullPath($Path)
+    while (-not [string]::IsNullOrWhiteSpace($current)) {
+        if (Test-Path -LiteralPath $current) {
+            $item = Get-Item -LiteralPath $current -Force
+            if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw "Refusing a reparse-point path: $current"
+            }
+        }
+        $parent = Split-Path -Parent $current
+        if ([string]::IsNullOrWhiteSpace($parent) -or $parent -eq $current) { break }
+        $current = $parent
+    }
+}
 
 function Write-Log {
-    param([string]$Message)
+    param([Parameter(Mandatory = $true)][string]$Message)
+    if ([string]::IsNullOrWhiteSpace($validatedLogPath)) {
+        throw "The log path was not validated; refusing to write an unverified log."
+    }
     $line = "{0} {1}" -f ([DateTime]::UtcNow.ToString("o")), $Message
-    Add-Content -LiteralPath $LogPath -Value $line -Encoding UTF8
+    Add-Content -LiteralPath $validatedLogPath -Value $line -Encoding UTF8
     Write-Verbose $line
 }
 
@@ -37,9 +70,7 @@ function Release-ComObject {
 
 function Get-OrCreateSheet {
     param([object]$Book, [string]$Name)
-    try {
-        return $Book.Worksheets.Item($Name)
-    }
+    try { return $Book.Worksheets.Item($Name) }
     catch {
         $sheet = $Book.Worksheets.Add()
         $sheet.Name = $Name
@@ -47,105 +78,164 @@ function Get-OrCreateSheet {
     }
 }
 
+function Assert-ConfigurationTable {
+    param([object]$Sheet, [string]$TableName, [string[][]]$Expected)
+    $table = $Sheet.ListObjects.Item($TableName)
+    if ($table.Range.Rows.Count -ne $Expected.Count -or $table.Range.Columns.Count -ne $Expected[0].Count) {
+        throw "Configuration table $TableName has an unexpected shape."
+    }
+    for ($row = 0; $row -lt $Expected.Count; $row++) {
+        for ($column = 0; $column -lt $Expected[$row].Count; $column++) {
+            $actual = [string]$table.Range.Item($row + 1, $column + 1).Value2
+            if ($actual -ne $Expected[$row][$column]) {
+                throw "Configuration table $TableName differs at row $row column $column."
+            }
+        }
+    }
+}
+
+function New-RectangularValues {
+    param([Parameter(Mandatory = $true)][string[][]]$Rows)
+    $array = New-Object 'object[,]' $Rows.Count, $Rows[0].Count
+    for ($row = 0; $row -lt $Rows.Count; $row++) {
+        for ($column = 0; $column -lt $Rows[$row].Count; $column++) {
+            $array[$row, $column] = $Rows[$row][$column]
+        }
+    }
+    return $array
+}
+
+function Assert-QueryFormulas {
+    param([object]$Book, [object]$Manifest, [string]$Directory)
+    foreach ($entry in $Manifest.query_order) {
+        $queryPath = Join-Path $Directory $entry.file
+        $expectedFormula = Get-Content -LiteralPath $queryPath -Raw -Encoding UTF8
+        $actualFormula = [string]$Book.Queries.Item($entry.name).Formula
+        if ($actualFormula -ne $expectedFormula) {
+            throw "Workbook.Queries.Formula mismatch for $($entry.name) after save/reopen."
+        }
+    }
+}
+
 try {
+    # Resolve and validate every path before creating a log, workbook or folder.
     $resolvedOutput = [System.IO.Path]::GetFullPath($OutputPath)
-    $resolvedSource = [System.IO.Path]::GetFullPath($SourceFolder)
-    $resolvedQueries = [System.IO.Path]::GetFullPath($QueryDirectory)
+    $resolvedSource = Normalize-DirectoryPath $SourceFolder
+    $resolvedQueries = Normalize-DirectoryPath $QueryDirectory
+    $repositoryRoot = Normalize-DirectoryPath (Join-Path $PSScriptRoot "..")
     if ([string]::IsNullOrWhiteSpace($LogPath)) {
-        $LogPath = "$resolvedOutput.build.log"
+        $LogPath = Join-Path (Split-Path -Parent $resolvedOutput) "ETLens_D3a_build.log"
     }
-    if ((Test-Path -LiteralPath $resolvedOutput) -and -not $Force) {
-        throw "Refusing to overwrite an existing output workbook. Pass -Force explicitly."
-    }
-    if (-not (Test-Path -LiteralPath $resolvedSource -PathType Container)) {
-        throw "SourceFolder does not exist or is not a directory."
-    }
-    if (-not (Test-Path -LiteralPath $resolvedQueries -PathType Container)) {
-        throw "QueryDirectory does not exist."
-    }
+    $resolvedLog = [System.IO.Path]::GetFullPath($LogPath)
+
+    if (-not (Test-Path -LiteralPath $resolvedSource -PathType Container)) { throw "SourceFolder does not exist or is not a directory." }
+    if (-not (Test-Path -LiteralPath $resolvedQueries -PathType Container)) { throw "QueryDirectory does not exist." }
+    Assert-NoReparsePoint $resolvedSource
+    Assert-NoReparsePoint $resolvedQueries
+    Assert-NoReparsePoint (Split-Path -Parent $resolvedOutput)
+    Assert-NoReparsePoint (Split-Path -Parent $resolvedLog)
+
+    if (Test-PathWithin $resolvedOutput $resolvedSource -or Test-PathWithin $resolvedLog $resolvedSource) { throw "Output and log must be outside SourceFolder." }
+    if (Test-PathWithin $resolvedOutput $resolvedQueries -or Test-PathWithin $resolvedLog $resolvedQueries) { throw "Output and log must be outside QueryDirectory." }
+    if (Test-PathWithin $resolvedOutput $repositoryRoot -or Test-PathWithin $resolvedLog $repositoryRoot) { throw "Output and log must be outside the repository checkout." }
+    if ([System.IO.Path]::GetExtension($resolvedOutput) -ine ".xlsx") { throw "OutputPath must use the .xlsx extension." }
+    if ((Test-Path -LiteralPath $resolvedOutput) -and -not $Force) { throw "Refusing to overwrite an existing output workbook. Pass -Force explicitly." }
+    if ((Test-Path -LiteralPath $resolvedOutput) -and (Get-Item -LiteralPath $resolvedOutput).PSIsContainer) { throw "OutputPath must be a workbook file, not a directory." }
+    $outputParent = Split-Path -Parent $resolvedOutput
+    if (-not (Test-Path -LiteralPath $outputParent -PathType Container)) { New-Item -ItemType Directory -Path $outputParent -Force | Out-Null }
+    $logParent = Split-Path -Parent $resolvedLog
+    if (-not (Test-Path -LiteralPath $logParent -PathType Container)) { New-Item -ItemType Directory -Path $logParent -Force | Out-Null }
+    $validatedLogPath = $resolvedLog
 
     $manifestPath = Join-Path $resolvedQueries "manifest.json"
     $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    $LogPath = [System.IO.Path]::GetFullPath($LogPath)
-    $logParent = Split-Path -Parent $LogPath
-    if (-not (Test-Path -LiteralPath $logParent)) {
-        New-Item -ItemType Directory -Path $logParent -Force | Out-Null
-    }
     Write-Log "Starting technical workbook preparation."
-    Write-Log "Repository M source directory: $resolvedQueries"
+    Write-Log "Source and output paths passed preflight; local paths remain private evidence."
 
     $excel = New-Object -ComObject Excel.Application
     $excel.Visible = $false
     $excel.DisplayAlerts = $false
     $workbook = $excel.Workbooks.Add()
 
-    $settings = Get-OrCreateSheet -Book $workbook -Name "Settings"
-    $settings.Range("A1:B5").Value2 = @(
+    $settingsExpected = [string[][]]@(
         @("Setting", "Value"),
         @("SourceFolder", $resolvedSource),
         @("TargetAttainment", "1"),
         @("TargetScrap", "0.03"),
         @("TimestampZone", "UTC")
     )
+    $settings = Get-OrCreateSheet -Book $workbook -Name "Settings"
+    $settings.Range("A1:B5").Value2 = New-RectangularValues $settingsExpected
     $settingsTable = $settings.ListObjects.Add(1, $settings.Range("A1:B5"), $null, 1)
     $settingsTable.Name = "cfg_Settings"
 
-    $plants = Get-OrCreateSheet -Book $workbook -Name "PlantConfig"
-    $plants.Range("A1:B4").Value2 = @(
+    $plantsExpected = [string[][]]@(
         @("Plant", "FileName"),
         @("A", "plant-a.xlsx"),
         @("B", "plant-b.xlsx"),
         @("C", "plant-c.xlsx")
     )
+    $plants = Get-OrCreateSheet -Book $workbook -Name "PlantConfig"
+    $plants.Range("A1:B4").Value2 = New-RectangularValues $plantsExpected
     $plantsTable = $plants.ListObjects.Add(1, $plants.Range("A1:B4"), $null, 1)
     $plantsTable.Name = "cfg_Plants"
+    Assert-ConfigurationTable $settings "cfg_Settings" $settingsExpected
+    Assert-ConfigurationTable $plants "cfg_Plants" $plantsExpected
 
     foreach ($entry in $manifest.query_order) {
         $queryPath = Join-Path $resolvedQueries $entry.file
-        if (-not (Test-Path -LiteralPath $queryPath -PathType Leaf)) {
-            throw "Missing M source for query $($entry.name): $queryPath"
-        }
+        if (-not (Test-Path -LiteralPath $queryPath -PathType Leaf)) { throw "Missing M source for query $($entry.name)." }
         $formula = Get-Content -LiteralPath $queryPath -Raw -Encoding UTF8
         [void]$workbook.Queries.Add($entry.name, $formula)
         $embeddedFormula = [string]$workbook.Queries.Item($entry.name).Formula
-        if ($embeddedFormula -ne $formula) {
-            throw "Workbook.Queries.Formula mismatch for $($entry.name)."
-        }
+        if ($embeddedFormula -ne $formula) { throw "Workbook.Queries.Formula mismatch for $($entry.name)." }
         $sourceHash = (Get-FileHash -LiteralPath $queryPath -Algorithm SHA256).Hash
-        Write-Log "Added and formula-verified query $($entry.name) from $($entry.file); SHA256=$sourceHash."
+        Write-Log "Formula verified for $($entry.name); SHA256=$sourceHash."
     }
 
-    # Save once before attempting the provider connection. The Mashup OLE DB
-    # load string is an Excel Desktop API candidate, not a D3a native result.
     $workbook.SaveAs($resolvedOutput, 51)
+    $workbook.Close($false)
+    Release-ComObject $workbook
+    $workbook = $null
+    # Reopen the saved file before any candidate load. This verifies the actual
+    # persisted configuration/query formulas rather than only the COM objects.
+    $workbook = $excel.Workbooks.Open($resolvedOutput)
+    Assert-ConfigurationTable (Get-OrCreateSheet -Book $workbook -Name "Settings") "cfg_Settings" $settingsExpected
+    Assert-ConfigurationTable (Get-OrCreateSheet -Book $workbook -Name "PlantConfig") "cfg_Plants" $plantsExpected
+    Assert-QueryFormulas $workbook $manifest $resolvedQueries
+
+    foreach ($connection in $workbook.Connections) {
+        try { $connection.OLEDBConnection.BackgroundQuery = $false } catch { Write-Log "BackgroundQuery could not be set for one connection; operator must verify it manually." }
+    }
     $snapshot = Get-OrCreateSheet -Book $workbook -Name "Snapshot"
     $loadSucceeded = $false
     try {
-        $connection = 'OLEDB;Provider=Microsoft.Mashup.OleDb.1;Data Source=' + $resolvedOutput + ';Location=fact_Operations;Extended Properties=""'
-        $loaded = $snapshot.ListObjects.Add(0, $connection, $true, $null, $snapshot.Range("A1"))
+        # Excel's documented candidate uses the workbook data source and the
+        # exact query Location. Completion is not native acceptance.
+        $connectionString = 'OLEDB;Provider=Microsoft.Mashup.OleDb.1;Data Source=$Workbook$;Location=fact_Operations;Extended Properties=""'
+        $loaded = $snapshot.ListObjects.Add(0, $connectionString, $true, $null, $snapshot.Range("A1"))
         $loaded.Name = "tbl_fact_Operations"
         $loadSucceeded = $true
-        Write-Log "fact_Operations load API completed without COM error. Native verification is still required."
+        Write-Log "Candidate fact_Operations load call completed without COM error; native verification remains NOT RUN."
     }
     catch {
         Write-Log "UNVERIFIED LOAD: $($_.Exception.Message)"
-        Write-Log "Manual fallback: Excel Data > Get Data > From Other Sources > Blank Query; add each M formula from power-query in manifest order; load only fact_Operations to Snapshot; keep remaining queries connection-only."
+        Write-Log "Manual fallback: use the existing queries in Power Query, load only fact_Operations, and keep all other queries connection-only."
     }
     $workbook.Save()
     if (-not $loadSucceeded) {
         $exitCode = 3
-        Write-Warning "Workbook and queries were prepared, but the COM load API was not verified. Follow the manual fallback in docs/architecture/D3a-operator-guide.md."
+        Write-Warning "Workbook and queries were prepared, but the candidate load API was not verified. Follow the operator guide."
     }
     else {
-        Write-Log "Workbook preparation completed; native Refresh All and output verification remain NOT RUN."
+        Write-Log "Preparation completed; Refresh All, scenario validation and recovery remain NOT RUN."
     }
 }
 catch {
     $exitCode = 1
-    if ([string]::IsNullOrWhiteSpace($LogPath)) {
-        $LogPath = Join-Path (Get-Location) "d3a-build.log"
+    if (-not [string]::IsNullOrWhiteSpace($validatedLogPath)) {
+        try { Write-Log "ERROR: $($_.Exception.Message)" } catch { }
     }
-    try { Write-Log "ERROR: $($_.Exception.Message)" } catch { }
     Write-Error $_
 }
 finally {

@@ -20,8 +20,10 @@ This project is not a client engagement and does not contain employer data or so
 - [D3a Power Query architecture](docs/architecture/D3a-power-query-engine.md)
 - [D3a output contract](docs/architecture/D3a-output-contract.md)
 - [D3a Windows operator preparation guide](docs/architecture/D3a-operator-guide.md)
+- [D3a native Windows validation harness](scripts/run_d3a_native_validation.ps1)
 - [D3a Power Query manifest](power-query/manifest.json)
 - [D3a scenario matrix](tests/d3a_scenario_matrix.json)
+- [D3a configuration cases](tests/d3a_configuration_cases.json)
 
 ## Developer fixture workflow
 
@@ -37,4 +39,4 @@ python -m pytest -q
 
 The generator refuses to overwrite a non-empty directory unless `--force` is supplied explicitly. The repository `data/` baseline is never modified by tests; update and negative inputs are isolated below `scenarios/` and include restore instructions.
 
-This project does not contain a working report or `ETLens_Weekly_Reporting.xlsx`. The D3a M sources are versioned implementation inputs, but native Excel Desktop loading, Refresh All, error recovery, and cache behavior remain unverified operator gates.
+This project does not contain a working report or `ETLens_Weekly_Reporting.xlsx`. The D3a M sources and Windows operator harness are versioned implementation inputs, but native Excel Desktop loading, Refresh All, error recovery, and cache behavior remain unverified operator gates.

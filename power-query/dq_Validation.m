@@ -16,20 +16,25 @@ let
     Rows = Stage[Rows],
     StageDiagnostics = Stage[Diagnostics],
     ExistingErrors = Table.RowCount(Table.SelectRows(StageDiagnostics, each [Severity] = "ERROR")),
-    CleanRows = Table.SelectRows(Rows, each List.Count([RowErrorCodes]) = 0),
+    CanEvaluateBusinessRules = ExistingErrors = 0,
+    CleanRows = if CanEvaluateBusinessRules then Table.SelectRows(Rows, each List.Count([RowErrorCodes]) = 0) else #table(Table.ColumnNames(Rows), {}),
     EmptyDatasetDiagnostics =
         if Table.RowCount(CleanRows) = 0 and ExistingErrors = 0 then
             #table(Table.ColumnNames(EmptyDiagnostics), {Record.FieldValues(Diagnostic("EMPTY_DATASET", null, null, "No valid Operations rows were found."))})
         else
             EmptyDiagnostics,
     KeyCounts = Table.Group(CleanRows, {"WeekStart", "Plant"}, {{"Count", each Table.RowCount(_), Int64.Type}}),
-    DuplicateDiagnostics = Table.FromRecords(
-        List.Transform(
-            Table.ToRecords(Table.SelectRows(KeyCounts, each [Count] > 1)),
-            (row as record) => Diagnostic("DUPLICATE_BUSINESS_KEY", row[Plant], row[WeekStart], "WeekStart and Plant must be unique.")
-        ),
-        Table.ColumnNames(EmptyDiagnostics)
-    ),
+    DuplicateDiagnostics =
+        if not CanEvaluateBusinessRules then
+            EmptyDiagnostics
+        else
+            Table.FromRecords(
+                List.Transform(
+                    Table.ToRecords(Table.SelectRows(KeyCounts, each [Count] > 1)),
+                    (row as record) => Diagnostic("DUPLICATE_BUSINESS_KEY", row[Plant], row[WeekStart], "WeekStart and Plant must be unique.")
+                ),
+                Table.ColumnNames(EmptyDiagnostics)
+            ),
     ObservedWeeks = List.Sort(List.Distinct(List.RemoveNulls(CleanRows[WeekStart]))),
     ExpectedWeeks =
         if List.Count(ObservedWeeks) = 0 then
@@ -41,10 +46,14 @@ let
                 #duration(7, 0, 0, 0)
             ),
     MissingWeeks = List.Difference(ExpectedWeeks, ObservedWeeks),
-    MissingWeekDiagnostics = Table.FromRecords(
-        List.Transform(MissingWeeks, each Diagnostic("MISSING_INTERNAL_WEEK", null, _, "A whole Monday week is missing between the first and last observed week.")),
-        Table.ColumnNames(EmptyDiagnostics)
-    ),
+    MissingWeekDiagnostics =
+        if not CanEvaluateBusinessRules then
+            EmptyDiagnostics
+        else
+            Table.FromRecords(
+                List.Transform(MissingWeeks, each Diagnostic("MISSING_INTERNAL_WEEK", null, _, "A whole Monday week is missing between the first and last observed week.")),
+                Table.ColumnNames(EmptyDiagnostics)
+            ),
     WeeksForPlantCheck = List.Difference(ExpectedWeeks, MissingWeeks),
     MissingPlantPairs =
         List.Combine(
@@ -59,14 +68,22 @@ let
                 )
             )
         ),
-    MissingPlantDiagnostics = Table.FromRecords(
-        List.Transform(
-            List.RemoveNulls(MissingPlantPairs),
-            each Diagnostic("MISSING_PLANT_WEEK", _[Plant], _[WeekStart], "Every observed Monday must contain one row for plants A, B and C.")
-        ),
-        Table.ColumnNames(EmptyDiagnostics)
-    ),
-    WarningCodes = List.Distinct(List.Combine({if List.Contains(CleanRows[PlannedUnits], 0) then {"ZERO_PLAN"} else {}, if List.Contains(CleanRows[ProducedUnits], 0) then {"ZERO_PRODUCTION"} else {}})),
+    MissingPlantDiagnostics =
+        if not CanEvaluateBusinessRules then
+            EmptyDiagnostics
+        else
+            Table.FromRecords(
+                List.Transform(
+                    List.RemoveNulls(MissingPlantPairs),
+                    each Diagnostic("MISSING_PLANT_WEEK", _[Plant], _[WeekStart], "Every observed Monday must contain one row for plants A, B and C.")
+                ),
+                Table.ColumnNames(EmptyDiagnostics)
+            ),
+    WarningCodes =
+        if not CanEvaluateBusinessRules then
+            {}
+        else
+            List.Distinct(List.Combine({if List.Contains(CleanRows[PlannedUnits], 0) then {"ZERO_PLAN"} else {}, if List.Contains(CleanRows[ProducedUnits], 0) then {"ZERO_PRODUCTION"} else {}})),
     WarningDiagnostics = Table.FromRecords(
         List.Transform(
             WarningCodes,
@@ -78,8 +95,9 @@ let
     Diagnostics = Table.Combine({StageDiagnostics, EmptyDatasetDiagnostics, BusinessDiagnostics, WarningDiagnostics}),
     ErrorCount = Table.RowCount(Table.SelectRows(Diagnostics, each [Severity] = "ERROR")),
     Status = if ErrorCount > 0 then "INVALID" else if List.Count(WarningCodes) > 0 then "WARNING" else "VALID",
-    EvaluationTimestampUtc = DateTimeZone.UtcNow(),
-    SnapshotId = DateTimeZone.ToText(EvaluationTimestampUtc, "yyyyMMddTHHmmss.fffZ"),
+    EvaluationTimestampValue = DateTimeZone.FixedUtcNow(),
+    EvaluationTimestampUtc = DateTimeZone.ToText(EvaluationTimestampValue, "yyyy-MM-ddTHH:mm:ss.fff") & "Z",
+    SnapshotId = DateTimeZone.ToText(EvaluationTimestampValue, "yyyyMMddTHHmmss.fff") & "Z",
     RowsWithGoodUnits = Table.AddColumn(CleanRows, "GoodUnits", each [ProducedUnits] - [ScrapUnits], Int64.Type),
     AggregateRecord = (groupRows as table, level as text, scope as text, week as date, plant as nullable text) as record =>
         let

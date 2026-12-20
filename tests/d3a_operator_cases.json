@@ -1,0 +1,27 @@
+{
+  "version": "D3a-operator-1.0",
+  "sequences": [
+    {
+      "name": "baseline-update-invalid-recovery",
+      "cases": ["S01-baseline", "S02-update", "S03-missing-expected-file", "S01-baseline"]
+    }
+  ],
+  "additional_cases": [
+    {
+      "name": "relocated-source-folder",
+      "purpose": "Copy the baseline source set to a different dedicated folder, update cfg_Settings.SourceFolder, refresh, and compare the loaded snapshot."
+    },
+    {
+      "name": "repeated-refresh",
+      "purpose": "Refresh the same workbook twice and confirm one STATUS row, a coherent SnapshotId and timestamp, and no stale error rows."
+    },
+    {
+      "name": "controlled-interruption-and-recovery",
+      "purpose": "Operator cancels a foreground refresh, records cache behavior as NOT RUN/observed, then performs a clean invalid-to-baseline recovery without closing other Excel sessions."
+    },
+    {
+      "name": "S27-native-discovery",
+      "purpose": "Run the production discovery function against a synthetic list of mixed-case names and assert AMBIGUOUS_EXPECTED_FILE; do not replace this with a Python-only simulation."
+    }
+  ]
+}
