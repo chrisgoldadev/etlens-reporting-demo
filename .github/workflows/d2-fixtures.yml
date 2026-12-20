@@ -1,0 +1,30 @@
+name: D2 fixture validation
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-fixtures:
+    name: Validate synthetic XLSX fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install pinned development dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run D2 independent fixture tests
+        run: python -m pytest -q

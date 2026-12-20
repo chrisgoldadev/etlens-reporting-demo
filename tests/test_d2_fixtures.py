@@ -371,4 +371,3 @@ def test_scenario_metadata_and_readmes_are_present() -> None:
     for name in expected:
         assert (SCENARIOS_DIR / name / "README.md").is_file()
         assert (SCENARIOS_DIR / name / "expected.json").is_file()
-
