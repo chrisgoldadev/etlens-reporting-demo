@@ -1,0 +1,2507 @@
+{
+  "scenarios": {
+    "S01-baseline": {
+      "facts": [
+        {
+          "GoodUnits": 920,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 950,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 895,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 920,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 915,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 950,
+          "ScrapUnits": 35,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 952,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 980,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 940,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 970,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 945,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 970,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 922,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 950,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 1000,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 1020,
+          "ScrapUnits": 20,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 955,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 980,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 975,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 1000,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        }
+      ],
+      "weeks": {
+        "2026-11-23": {
+          "A": {
+            "attainment": 0.95,
+            "good": 920,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 30,
+            "scrap_rate": 0.031578947368421054
+          },
+          "B": {
+            "attainment": 0.92,
+            "good": 895,
+            "planned": 1000,
+            "produced": 920,
+            "scrap": 25,
+            "scrap_rate": 0.02717391304347826
+          },
+          "C": {
+            "attainment": 0.95,
+            "good": 915,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 35,
+            "scrap_rate": 0.03684210526315789
+          },
+          "organization": {
+            "attainment": 0.94,
+            "good": 2730,
+            "planned": 3000,
+            "produced": 2820,
+            "scrap": 90,
+            "scrap_rate": 0.031914893617021274
+          }
+        },
+        "2026-11-30": {
+          "A": {
+            "attainment": 0.98,
+            "good": 952,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 28,
+            "scrap_rate": 0.02857142857142857
+          },
+          "B": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "C": {
+            "attainment": 0.97,
+            "good": 940,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 30,
+            "scrap_rate": 0.030927835051546393
+          },
+          "organization": {
+            "attainment": 0.97,
+            "good": 2825,
+            "planned": 3000,
+            "produced": 2910,
+            "scrap": 85,
+            "scrap_rate": 0.029209621993127148
+          }
+        },
+        "2026-12-07": {
+          "A": {
+            "attainment": 0.97,
+            "good": 945,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 25,
+            "scrap_rate": 0.02577319587628866
+          },
+          "B": {
+            "attainment": 0.95,
+            "good": 922,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 28,
+            "scrap_rate": 0.029473684210526315
+          },
+          "C": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "organization": {
+            "attainment": 0.96,
+            "good": 2800,
+            "planned": 3000,
+            "produced": 2880,
+            "scrap": 80,
+            "scrap_rate": 0.027777777777777776
+          }
+        },
+        "2026-12-14": {
+          "A": {
+            "attainment": 1.02,
+            "good": 1000,
+            "planned": 1000,
+            "produced": 1020,
+            "scrap": 20,
+            "scrap_rate": 0.0196078431372549
+          },
+          "B": {
+            "attainment": 0.98,
+            "good": 955,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 25,
+            "scrap_rate": 0.025510204081632654
+          },
+          "C": {
+            "attainment": 1.0,
+            "good": 975,
+            "planned": 1000,
+            "produced": 1000,
+            "scrap": 25,
+            "scrap_rate": 0.025
+          },
+          "organization": {
+            "attainment": 1.0,
+            "good": 2930,
+            "planned": 3000,
+            "produced": 3000,
+            "scrap": 70,
+            "scrap_rate": 0.023333333333333334
+          }
+        }
+      }
+    },
+    "S02-update": {
+      "facts": [
+        {
+          "GoodUnits": 920,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 950,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 895,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 920,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 915,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 950,
+          "ScrapUnits": 35,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 952,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 980,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 940,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 970,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 945,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 970,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 922,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 950,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 1000,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 1020,
+          "ScrapUnits": 20,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 955,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 980,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 975,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 1000,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 980,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 1000,
+          "ScrapUnits": 20,
+          "WeekStart": "2026-12-21"
+        },
+        {
+          "GoodUnits": 938,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 960,
+          "ScrapUnits": 22,
+          "WeekStart": "2026-12-21"
+        },
+        {
+          "GoodUnits": 980,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 1000,
+          "ScrapUnits": 20,
+          "WeekStart": "2026-12-21"
+        }
+      ],
+      "weeks": {
+        "2026-11-23": {
+          "A": {
+            "attainment": 0.95,
+            "good": 920,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 30,
+            "scrap_rate": 0.031578947368421054
+          },
+          "B": {
+            "attainment": 0.92,
+            "good": 895,
+            "planned": 1000,
+            "produced": 920,
+            "scrap": 25,
+            "scrap_rate": 0.02717391304347826
+          },
+          "C": {
+            "attainment": 0.95,
+            "good": 915,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 35,
+            "scrap_rate": 0.03684210526315789
+          },
+          "organization": {
+            "attainment": 0.94,
+            "good": 2730,
+            "planned": 3000,
+            "produced": 2820,
+            "scrap": 90,
+            "scrap_rate": 0.031914893617021274
+          }
+        },
+        "2026-11-30": {
+          "A": {
+            "attainment": 0.98,
+            "good": 952,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 28,
+            "scrap_rate": 0.02857142857142857
+          },
+          "B": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "C": {
+            "attainment": 0.97,
+            "good": 940,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 30,
+            "scrap_rate": 0.030927835051546393
+          },
+          "organization": {
+            "attainment": 0.97,
+            "good": 2825,
+            "planned": 3000,
+            "produced": 2910,
+            "scrap": 85,
+            "scrap_rate": 0.029209621993127148
+          }
+        },
+        "2026-12-07": {
+          "A": {
+            "attainment": 0.97,
+            "good": 945,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 25,
+            "scrap_rate": 0.02577319587628866
+          },
+          "B": {
+            "attainment": 0.95,
+            "good": 922,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 28,
+            "scrap_rate": 0.029473684210526315
+          },
+          "C": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "organization": {
+            "attainment": 0.96,
+            "good": 2800,
+            "planned": 3000,
+            "produced": 2880,
+            "scrap": 80,
+            "scrap_rate": 0.027777777777777776
+          }
+        },
+        "2026-12-14": {
+          "A": {
+            "attainment": 1.02,
+            "good": 1000,
+            "planned": 1000,
+            "produced": 1020,
+            "scrap": 20,
+            "scrap_rate": 0.0196078431372549
+          },
+          "B": {
+            "attainment": 0.98,
+            "good": 955,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 25,
+            "scrap_rate": 0.025510204081632654
+          },
+          "C": {
+            "attainment": 1.0,
+            "good": 975,
+            "planned": 1000,
+            "produced": 1000,
+            "scrap": 25,
+            "scrap_rate": 0.025
+          },
+          "organization": {
+            "attainment": 1.0,
+            "good": 2930,
+            "planned": 3000,
+            "produced": 3000,
+            "scrap": 70,
+            "scrap_rate": 0.023333333333333334
+          }
+        },
+        "2026-12-21": {
+          "A": {
+            "attainment": 1.0,
+            "good": 980,
+            "planned": 1000,
+            "produced": 1000,
+            "scrap": 20,
+            "scrap_rate": 0.02
+          },
+          "B": {
+            "attainment": 0.96,
+            "good": 938,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 22,
+            "scrap_rate": 0.022916666666666665
+          },
+          "C": {
+            "attainment": 1.0,
+            "good": 980,
+            "planned": 1000,
+            "produced": 1000,
+            "scrap": 20,
+            "scrap_rate": 0.02
+          },
+          "organization": {
+            "attainment": 0.9866666666666667,
+            "good": 2898,
+            "planned": 3000,
+            "produced": 2960,
+            "scrap": 62,
+            "scrap_rate": 0.020945945945945947
+          }
+        }
+      }
+    },
+    "S09A-zero-plan-plant": {
+      "facts": [
+        {
+          "GoodUnits": 920,
+          "PlannedUnits": 0,
+          "Plant": "A",
+          "ProducedUnits": 950,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 895,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 920,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 915,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 950,
+          "ScrapUnits": 35,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 952,
+          "PlannedUnits": 0,
+          "Plant": "A",
+          "ProducedUnits": 980,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 940,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 970,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 945,
+          "PlannedUnits": 0,
+          "Plant": "A",
+          "ProducedUnits": 970,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 922,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 950,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 1000,
+          "PlannedUnits": 0,
+          "Plant": "A",
+          "ProducedUnits": 1020,
+          "ScrapUnits": 20,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 955,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 980,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 975,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 1000,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        }
+      ],
+      "weeks": {
+        "2026-11-23": {
+          "A": {
+            "attainment": null,
+            "good": 920,
+            "planned": 0,
+            "produced": 950,
+            "scrap": 30,
+            "scrap_rate": 0.031578947368421054
+          },
+          "B": {
+            "attainment": 0.92,
+            "good": 895,
+            "planned": 1000,
+            "produced": 920,
+            "scrap": 25,
+            "scrap_rate": 0.02717391304347826
+          },
+          "C": {
+            "attainment": 0.95,
+            "good": 915,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 35,
+            "scrap_rate": 0.03684210526315789
+          },
+          "organization": {
+            "attainment": 1.41,
+            "good": 2730,
+            "planned": 2000,
+            "produced": 2820,
+            "scrap": 90,
+            "scrap_rate": 0.031914893617021274
+          }
+        },
+        "2026-11-30": {
+          "A": {
+            "attainment": null,
+            "good": 952,
+            "planned": 0,
+            "produced": 980,
+            "scrap": 28,
+            "scrap_rate": 0.02857142857142857
+          },
+          "B": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "C": {
+            "attainment": 0.97,
+            "good": 940,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 30,
+            "scrap_rate": 0.030927835051546393
+          },
+          "organization": {
+            "attainment": 1.455,
+            "good": 2825,
+            "planned": 2000,
+            "produced": 2910,
+            "scrap": 85,
+            "scrap_rate": 0.029209621993127148
+          }
+        },
+        "2026-12-07": {
+          "A": {
+            "attainment": null,
+            "good": 945,
+            "planned": 0,
+            "produced": 970,
+            "scrap": 25,
+            "scrap_rate": 0.02577319587628866
+          },
+          "B": {
+            "attainment": 0.95,
+            "good": 922,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 28,
+            "scrap_rate": 0.029473684210526315
+          },
+          "C": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "organization": {
+            "attainment": 1.44,
+            "good": 2800,
+            "planned": 2000,
+            "produced": 2880,
+            "scrap": 80,
+            "scrap_rate": 0.027777777777777776
+          }
+        },
+        "2026-12-14": {
+          "A": {
+            "attainment": null,
+            "good": 1000,
+            "planned": 0,
+            "produced": 1020,
+            "scrap": 20,
+            "scrap_rate": 0.0196078431372549
+          },
+          "B": {
+            "attainment": 0.98,
+            "good": 955,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 25,
+            "scrap_rate": 0.025510204081632654
+          },
+          "C": {
+            "attainment": 1.0,
+            "good": 975,
+            "planned": 1000,
+            "produced": 1000,
+            "scrap": 25,
+            "scrap_rate": 0.025
+          },
+          "organization": {
+            "attainment": 1.5,
+            "good": 2930,
+            "planned": 2000,
+            "produced": 3000,
+            "scrap": 70,
+            "scrap_rate": 0.023333333333333334
+          }
+        }
+      }
+    },
+    "S09B-zero-plan-organization": {
+      "facts": [
+        {
+          "GoodUnits": 920,
+          "PlannedUnits": 0,
+          "Plant": "A",
+          "ProducedUnits": 950,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 895,
+          "PlannedUnits": 0,
+          "Plant": "B",
+          "ProducedUnits": 920,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 915,
+          "PlannedUnits": 0,
+          "Plant": "C",
+          "ProducedUnits": 950,
+          "ScrapUnits": 35,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 952,
+          "PlannedUnits": 0,
+          "Plant": "A",
+          "ProducedUnits": 980,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 0,
+          "Plant": "B",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 940,
+          "PlannedUnits": 0,
+          "Plant": "C",
+          "ProducedUnits": 970,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 945,
+          "PlannedUnits": 0,
+          "Plant": "A",
+          "ProducedUnits": 970,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 922,
+          "PlannedUnits": 0,
+          "Plant": "B",
+          "ProducedUnits": 950,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 0,
+          "Plant": "C",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 1000,
+          "PlannedUnits": 0,
+          "Plant": "A",
+          "ProducedUnits": 1020,
+          "ScrapUnits": 20,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 955,
+          "PlannedUnits": 0,
+          "Plant": "B",
+          "ProducedUnits": 980,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 975,
+          "PlannedUnits": 0,
+          "Plant": "C",
+          "ProducedUnits": 1000,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        }
+      ],
+      "weeks": {
+        "2026-11-23": {
+          "A": {
+            "attainment": null,
+            "good": 920,
+            "planned": 0,
+            "produced": 950,
+            "scrap": 30,
+            "scrap_rate": 0.031578947368421054
+          },
+          "B": {
+            "attainment": null,
+            "good": 895,
+            "planned": 0,
+            "produced": 920,
+            "scrap": 25,
+            "scrap_rate": 0.02717391304347826
+          },
+          "C": {
+            "attainment": null,
+            "good": 915,
+            "planned": 0,
+            "produced": 950,
+            "scrap": 35,
+            "scrap_rate": 0.03684210526315789
+          },
+          "organization": {
+            "attainment": null,
+            "good": 2730,
+            "planned": 0,
+            "produced": 2820,
+            "scrap": 90,
+            "scrap_rate": 0.031914893617021274
+          }
+        },
+        "2026-11-30": {
+          "A": {
+            "attainment": null,
+            "good": 952,
+            "planned": 0,
+            "produced": 980,
+            "scrap": 28,
+            "scrap_rate": 0.02857142857142857
+          },
+          "B": {
+            "attainment": null,
+            "good": 933,
+            "planned": 0,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "C": {
+            "attainment": null,
+            "good": 940,
+            "planned": 0,
+            "produced": 970,
+            "scrap": 30,
+            "scrap_rate": 0.030927835051546393
+          },
+          "organization": {
+            "attainment": null,
+            "good": 2825,
+            "planned": 0,
+            "produced": 2910,
+            "scrap": 85,
+            "scrap_rate": 0.029209621993127148
+          }
+        },
+        "2026-12-07": {
+          "A": {
+            "attainment": null,
+            "good": 945,
+            "planned": 0,
+            "produced": 970,
+            "scrap": 25,
+            "scrap_rate": 0.02577319587628866
+          },
+          "B": {
+            "attainment": null,
+            "good": 922,
+            "planned": 0,
+            "produced": 950,
+            "scrap": 28,
+            "scrap_rate": 0.029473684210526315
+          },
+          "C": {
+            "attainment": null,
+            "good": 933,
+            "planned": 0,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "organization": {
+            "attainment": null,
+            "good": 2800,
+            "planned": 0,
+            "produced": 2880,
+            "scrap": 80,
+            "scrap_rate": 0.027777777777777776
+          }
+        },
+        "2026-12-14": {
+          "A": {
+            "attainment": null,
+            "good": 1000,
+            "planned": 0,
+            "produced": 1020,
+            "scrap": 20,
+            "scrap_rate": 0.0196078431372549
+          },
+          "B": {
+            "attainment": null,
+            "good": 955,
+            "planned": 0,
+            "produced": 980,
+            "scrap": 25,
+            "scrap_rate": 0.025510204081632654
+          },
+          "C": {
+            "attainment": null,
+            "good": 975,
+            "planned": 0,
+            "produced": 1000,
+            "scrap": 25,
+            "scrap_rate": 0.025
+          },
+          "organization": {
+            "attainment": null,
+            "good": 2930,
+            "planned": 0,
+            "produced": 3000,
+            "scrap": 70,
+            "scrap_rate": 0.023333333333333334
+          }
+        }
+      }
+    },
+    "S10A-zero-production-plant": {
+      "facts": [
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 895,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 920,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 915,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 950,
+          "ScrapUnits": 35,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 940,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 970,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 922,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 950,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 955,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 980,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 975,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 1000,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        }
+      ],
+      "weeks": {
+        "2026-11-23": {
+          "A": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "B": {
+            "attainment": 0.92,
+            "good": 895,
+            "planned": 1000,
+            "produced": 920,
+            "scrap": 25,
+            "scrap_rate": 0.02717391304347826
+          },
+          "C": {
+            "attainment": 0.95,
+            "good": 915,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 35,
+            "scrap_rate": 0.03684210526315789
+          },
+          "organization": {
+            "attainment": 0.6233333333333333,
+            "good": 1810,
+            "planned": 3000,
+            "produced": 1870,
+            "scrap": 60,
+            "scrap_rate": 0.03208556149732621
+          }
+        },
+        "2026-11-30": {
+          "A": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "B": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "C": {
+            "attainment": 0.97,
+            "good": 940,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 30,
+            "scrap_rate": 0.030927835051546393
+          },
+          "organization": {
+            "attainment": 0.6433333333333333,
+            "good": 1873,
+            "planned": 3000,
+            "produced": 1930,
+            "scrap": 57,
+            "scrap_rate": 0.029533678756476684
+          }
+        },
+        "2026-12-07": {
+          "A": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "B": {
+            "attainment": 0.95,
+            "good": 922,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 28,
+            "scrap_rate": 0.029473684210526315
+          },
+          "C": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "organization": {
+            "attainment": 0.6366666666666667,
+            "good": 1855,
+            "planned": 3000,
+            "produced": 1910,
+            "scrap": 55,
+            "scrap_rate": 0.028795811518324606
+          }
+        },
+        "2026-12-14": {
+          "A": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "B": {
+            "attainment": 0.98,
+            "good": 955,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 25,
+            "scrap_rate": 0.025510204081632654
+          },
+          "C": {
+            "attainment": 1.0,
+            "good": 975,
+            "planned": 1000,
+            "produced": 1000,
+            "scrap": 25,
+            "scrap_rate": 0.025
+          },
+          "organization": {
+            "attainment": 0.66,
+            "good": 1930,
+            "planned": 3000,
+            "produced": 1980,
+            "scrap": 50,
+            "scrap_rate": 0.025252525252525252
+          }
+        }
+      }
+    },
+    "S10B-zero-production-organization": {
+      "facts": [
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 0,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 0,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-12-14"
+        }
+      ],
+      "weeks": {
+        "2026-11-23": {
+          "A": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "B": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "C": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "organization": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 3000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          }
+        },
+        "2026-11-30": {
+          "A": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "B": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "C": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "organization": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 3000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          }
+        },
+        "2026-12-07": {
+          "A": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "B": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "C": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "organization": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 3000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          }
+        },
+        "2026-12-14": {
+          "A": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "B": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "C": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 1000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          },
+          "organization": {
+            "attainment": 0.0,
+            "good": 0,
+            "planned": 3000,
+            "produced": 0,
+            "scrap": 0,
+            "scrap_rate": null
+          }
+        }
+      }
+    },
+    "S14-weighted-aggregation": {
+      "facts": [
+        {
+          "GoodUnits": 90,
+          "PlannedUnits": 100,
+          "Plant": "A",
+          "ProducedUnits": 100,
+          "ScrapUnits": 10,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 441,
+          "PlannedUnits": 900,
+          "Plant": "B",
+          "ProducedUnits": 450,
+          "ScrapUnits": 9,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 100,
+          "PlannedUnits": 100,
+          "Plant": "C",
+          "ProducedUnits": 100,
+          "ScrapUnits": 0,
+          "WeekStart": "2026-12-14"
+        }
+      ],
+      "weeks": {
+        "2026-12-14": {
+          "A": {
+            "attainment": 1.0,
+            "good": 90,
+            "planned": 100,
+            "produced": 100,
+            "scrap": 10,
+            "scrap_rate": 0.1
+          },
+          "B": {
+            "attainment": 0.5,
+            "good": 441,
+            "planned": 900,
+            "produced": 450,
+            "scrap": 9,
+            "scrap_rate": 0.02
+          },
+          "C": {
+            "attainment": 1.0,
+            "good": 100,
+            "planned": 100,
+            "produced": 100,
+            "scrap": 0,
+            "scrap_rate": 0.0
+          },
+          "organization": {
+            "attainment": 0.5909090909090909,
+            "good": 631,
+            "planned": 1100,
+            "produced": 650,
+            "scrap": 19,
+            "scrap_rate": 0.02923076923076923
+          }
+        }
+      }
+    },
+    "S16-unrelated-and-lock-files": {
+      "facts": [
+        {
+          "GoodUnits": 920,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 950,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 895,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 920,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 915,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 950,
+          "ScrapUnits": 35,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 952,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 980,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 940,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 970,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 945,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 970,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 922,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 950,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 1000,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 1020,
+          "ScrapUnits": 20,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 955,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 980,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 975,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 1000,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        }
+      ],
+      "weeks": {
+        "2026-11-23": {
+          "A": {
+            "attainment": 0.95,
+            "good": 920,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 30,
+            "scrap_rate": 0.031578947368421054
+          },
+          "B": {
+            "attainment": 0.92,
+            "good": 895,
+            "planned": 1000,
+            "produced": 920,
+            "scrap": 25,
+            "scrap_rate": 0.02717391304347826
+          },
+          "C": {
+            "attainment": 0.95,
+            "good": 915,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 35,
+            "scrap_rate": 0.03684210526315789
+          },
+          "organization": {
+            "attainment": 0.94,
+            "good": 2730,
+            "planned": 3000,
+            "produced": 2820,
+            "scrap": 90,
+            "scrap_rate": 0.031914893617021274
+          }
+        },
+        "2026-11-30": {
+          "A": {
+            "attainment": 0.98,
+            "good": 952,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 28,
+            "scrap_rate": 0.02857142857142857
+          },
+          "B": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "C": {
+            "attainment": 0.97,
+            "good": 940,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 30,
+            "scrap_rate": 0.030927835051546393
+          },
+          "organization": {
+            "attainment": 0.97,
+            "good": 2825,
+            "planned": 3000,
+            "produced": 2910,
+            "scrap": 85,
+            "scrap_rate": 0.029209621993127148
+          }
+        },
+        "2026-12-07": {
+          "A": {
+            "attainment": 0.97,
+            "good": 945,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 25,
+            "scrap_rate": 0.02577319587628866
+          },
+          "B": {
+            "attainment": 0.95,
+            "good": 922,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 28,
+            "scrap_rate": 0.029473684210526315
+          },
+          "C": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "organization": {
+            "attainment": 0.96,
+            "good": 2800,
+            "planned": 3000,
+            "produced": 2880,
+            "scrap": 80,
+            "scrap_rate": 0.027777777777777776
+          }
+        },
+        "2026-12-14": {
+          "A": {
+            "attainment": 1.02,
+            "good": 1000,
+            "planned": 1000,
+            "produced": 1020,
+            "scrap": 20,
+            "scrap_rate": 0.0196078431372549
+          },
+          "B": {
+            "attainment": 0.98,
+            "good": 955,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 25,
+            "scrap_rate": 0.025510204081632654
+          },
+          "C": {
+            "attainment": 1.0,
+            "good": 975,
+            "planned": 1000,
+            "produced": 1000,
+            "scrap": 25,
+            "scrap_rate": 0.025
+          },
+          "organization": {
+            "attainment": 1.0,
+            "good": 2930,
+            "planned": 3000,
+            "produced": 3000,
+            "scrap": 70,
+            "scrap_rate": 0.023333333333333334
+          }
+        }
+      }
+    },
+    "S24-extra-and-reordered-columns": {
+      "facts": [
+        {
+          "GoodUnits": 920,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 950,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 895,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 920,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 915,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 950,
+          "ScrapUnits": 35,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 952,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 980,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 940,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 970,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 945,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 970,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 922,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 950,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 1000,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 1020,
+          "ScrapUnits": 20,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 955,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 980,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 975,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 1000,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        }
+      ],
+      "weeks": {
+        "2026-11-23": {
+          "A": {
+            "attainment": 0.95,
+            "good": 920,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 30,
+            "scrap_rate": 0.031578947368421054
+          },
+          "B": {
+            "attainment": 0.92,
+            "good": 895,
+            "planned": 1000,
+            "produced": 920,
+            "scrap": 25,
+            "scrap_rate": 0.02717391304347826
+          },
+          "C": {
+            "attainment": 0.95,
+            "good": 915,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 35,
+            "scrap_rate": 0.03684210526315789
+          },
+          "organization": {
+            "attainment": 0.94,
+            "good": 2730,
+            "planned": 3000,
+            "produced": 2820,
+            "scrap": 90,
+            "scrap_rate": 0.031914893617021274
+          }
+        },
+        "2026-11-30": {
+          "A": {
+            "attainment": 0.98,
+            "good": 952,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 28,
+            "scrap_rate": 0.02857142857142857
+          },
+          "B": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "C": {
+            "attainment": 0.97,
+            "good": 940,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 30,
+            "scrap_rate": 0.030927835051546393
+          },
+          "organization": {
+            "attainment": 0.97,
+            "good": 2825,
+            "planned": 3000,
+            "produced": 2910,
+            "scrap": 85,
+            "scrap_rate": 0.029209621993127148
+          }
+        },
+        "2026-12-07": {
+          "A": {
+            "attainment": 0.97,
+            "good": 945,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 25,
+            "scrap_rate": 0.02577319587628866
+          },
+          "B": {
+            "attainment": 0.95,
+            "good": 922,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 28,
+            "scrap_rate": 0.029473684210526315
+          },
+          "C": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "organization": {
+            "attainment": 0.96,
+            "good": 2800,
+            "planned": 3000,
+            "produced": 2880,
+            "scrap": 80,
+            "scrap_rate": 0.027777777777777776
+          }
+        },
+        "2026-12-14": {
+          "A": {
+            "attainment": 1.02,
+            "good": 1000,
+            "planned": 1000,
+            "produced": 1020,
+            "scrap": 20,
+            "scrap_rate": 0.0196078431372549
+          },
+          "B": {
+            "attainment": 0.98,
+            "good": 955,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 25,
+            "scrap_rate": 0.025510204081632654
+          },
+          "C": {
+            "attainment": 1.0,
+            "good": 975,
+            "planned": 1000,
+            "produced": 1000,
+            "scrap": 25,
+            "scrap_rate": 0.025
+          },
+          "organization": {
+            "attainment": 1.0,
+            "good": 2930,
+            "planned": 3000,
+            "produced": 3000,
+            "scrap": 70,
+            "scrap_rate": 0.023333333333333334
+          }
+        }
+      }
+    },
+    "S26-mixed-case-filenames": {
+      "facts": [
+        {
+          "GoodUnits": 920,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 950,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 895,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 920,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 915,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 950,
+          "ScrapUnits": 35,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 952,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 980,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 940,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 970,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 945,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 970,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 922,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 950,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 1000,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 1020,
+          "ScrapUnits": 20,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 955,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 980,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 975,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 1000,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        }
+      ],
+      "weeks": {
+        "2026-11-23": {
+          "A": {
+            "attainment": 0.95,
+            "good": 920,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 30,
+            "scrap_rate": 0.031578947368421054
+          },
+          "B": {
+            "attainment": 0.92,
+            "good": 895,
+            "planned": 1000,
+            "produced": 920,
+            "scrap": 25,
+            "scrap_rate": 0.02717391304347826
+          },
+          "C": {
+            "attainment": 0.95,
+            "good": 915,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 35,
+            "scrap_rate": 0.03684210526315789
+          },
+          "organization": {
+            "attainment": 0.94,
+            "good": 2730,
+            "planned": 3000,
+            "produced": 2820,
+            "scrap": 90,
+            "scrap_rate": 0.031914893617021274
+          }
+        },
+        "2026-11-30": {
+          "A": {
+            "attainment": 0.98,
+            "good": 952,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 28,
+            "scrap_rate": 0.02857142857142857
+          },
+          "B": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "C": {
+            "attainment": 0.97,
+            "good": 940,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 30,
+            "scrap_rate": 0.030927835051546393
+          },
+          "organization": {
+            "attainment": 0.97,
+            "good": 2825,
+            "planned": 3000,
+            "produced": 2910,
+            "scrap": 85,
+            "scrap_rate": 0.029209621993127148
+          }
+        },
+        "2026-12-07": {
+          "A": {
+            "attainment": 0.97,
+            "good": 945,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 25,
+            "scrap_rate": 0.02577319587628866
+          },
+          "B": {
+            "attainment": 0.95,
+            "good": 922,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 28,
+            "scrap_rate": 0.029473684210526315
+          },
+          "C": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "organization": {
+            "attainment": 0.96,
+            "good": 2800,
+            "planned": 3000,
+            "produced": 2880,
+            "scrap": 80,
+            "scrap_rate": 0.027777777777777776
+          }
+        },
+        "2026-12-14": {
+          "A": {
+            "attainment": 1.02,
+            "good": 1000,
+            "planned": 1000,
+            "produced": 1020,
+            "scrap": 20,
+            "scrap_rate": 0.0196078431372549
+          },
+          "B": {
+            "attainment": 0.98,
+            "good": 955,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 25,
+            "scrap_rate": 0.025510204081632654
+          },
+          "C": {
+            "attainment": 1.0,
+            "good": 975,
+            "planned": 1000,
+            "produced": 1000,
+            "scrap": 25,
+            "scrap_rate": 0.025
+          },
+          "organization": {
+            "attainment": 1.0,
+            "good": 2930,
+            "planned": 3000,
+            "produced": 3000,
+            "scrap": 70,
+            "scrap_rate": 0.023333333333333334
+          }
+        }
+      }
+    },
+    "S28-inactive-offset-operations": {
+      "facts": [
+        {
+          "GoodUnits": 920,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 950,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 895,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 920,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 915,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 950,
+          "ScrapUnits": 35,
+          "WeekStart": "2026-11-23"
+        },
+        {
+          "GoodUnits": 952,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 980,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 940,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 970,
+          "ScrapUnits": 30,
+          "WeekStart": "2026-11-30"
+        },
+        {
+          "GoodUnits": 945,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 970,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 922,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 950,
+          "ScrapUnits": 28,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 933,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 960,
+          "ScrapUnits": 27,
+          "WeekStart": "2026-12-07"
+        },
+        {
+          "GoodUnits": 1000,
+          "PlannedUnits": 1000,
+          "Plant": "A",
+          "ProducedUnits": 1020,
+          "ScrapUnits": 20,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 955,
+          "PlannedUnits": 1000,
+          "Plant": "B",
+          "ProducedUnits": 980,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        },
+        {
+          "GoodUnits": 975,
+          "PlannedUnits": 1000,
+          "Plant": "C",
+          "ProducedUnits": 1000,
+          "ScrapUnits": 25,
+          "WeekStart": "2026-12-14"
+        }
+      ],
+      "weeks": {
+        "2026-11-23": {
+          "A": {
+            "attainment": 0.95,
+            "good": 920,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 30,
+            "scrap_rate": 0.031578947368421054
+          },
+          "B": {
+            "attainment": 0.92,
+            "good": 895,
+            "planned": 1000,
+            "produced": 920,
+            "scrap": 25,
+            "scrap_rate": 0.02717391304347826
+          },
+          "C": {
+            "attainment": 0.95,
+            "good": 915,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 35,
+            "scrap_rate": 0.03684210526315789
+          },
+          "organization": {
+            "attainment": 0.94,
+            "good": 2730,
+            "planned": 3000,
+            "produced": 2820,
+            "scrap": 90,
+            "scrap_rate": 0.031914893617021274
+          }
+        },
+        "2026-11-30": {
+          "A": {
+            "attainment": 0.98,
+            "good": 952,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 28,
+            "scrap_rate": 0.02857142857142857
+          },
+          "B": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "C": {
+            "attainment": 0.97,
+            "good": 940,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 30,
+            "scrap_rate": 0.030927835051546393
+          },
+          "organization": {
+            "attainment": 0.97,
+            "good": 2825,
+            "planned": 3000,
+            "produced": 2910,
+            "scrap": 85,
+            "scrap_rate": 0.029209621993127148
+          }
+        },
+        "2026-12-07": {
+          "A": {
+            "attainment": 0.97,
+            "good": 945,
+            "planned": 1000,
+            "produced": 970,
+            "scrap": 25,
+            "scrap_rate": 0.02577319587628866
+          },
+          "B": {
+            "attainment": 0.95,
+            "good": 922,
+            "planned": 1000,
+            "produced": 950,
+            "scrap": 28,
+            "scrap_rate": 0.029473684210526315
+          },
+          "C": {
+            "attainment": 0.96,
+            "good": 933,
+            "planned": 1000,
+            "produced": 960,
+            "scrap": 27,
+            "scrap_rate": 0.028125
+          },
+          "organization": {
+            "attainment": 0.96,
+            "good": 2800,
+            "planned": 3000,
+            "produced": 2880,
+            "scrap": 80,
+            "scrap_rate": 0.027777777777777776
+          }
+        },
+        "2026-12-14": {
+          "A": {
+            "attainment": 1.02,
+            "good": 1000,
+            "planned": 1000,
+            "produced": 1020,
+            "scrap": 20,
+            "scrap_rate": 0.0196078431372549
+          },
+          "B": {
+            "attainment": 0.98,
+            "good": 955,
+            "planned": 1000,
+            "produced": 980,
+            "scrap": 25,
+            "scrap_rate": 0.025510204081632654
+          },
+          "C": {
+            "attainment": 1.0,
+            "good": 975,
+            "planned": 1000,
+            "produced": 1000,
+            "scrap": 25,
+            "scrap_rate": 0.025
+          },
+          "organization": {
+            "attainment": 1.0,
+            "good": 2930,
+            "planned": 3000,
+            "produced": 3000,
+            "scrap": 70,
+            "scrap_rate": 0.023333333333333334
+          }
+        }
+      }
+    }
+  },
+  "version": "D3a-native-oracle-1.0"
+}

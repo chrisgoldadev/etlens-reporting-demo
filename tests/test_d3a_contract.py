@@ -16,6 +16,7 @@ OPERATOR_SCRIPT = REPOSITORY_ROOT / "scripts" / "build_technical_workbook.ps1"
 NATIVE_OPERATOR_SCRIPT = REPOSITORY_ROOT / "scripts" / "run_d3a_native_validation.ps1"
 OPERATOR_CASES = REPOSITORY_ROOT / "tests" / "d3a_operator_cases.json"
 CONFIGURATION_CASES = REPOSITORY_ROOT / "tests" / "d3a_configuration_cases.json"
+NATIVE_ORACLE = REPOSITORY_ROOT / "tests" / "d3a_native_kpi_oracle.json"
 
 
 def load_manifest() -> dict[str, object]:
@@ -142,8 +143,13 @@ def test_weekly_zero_denominator_kpis_match_independent_expected_values() -> Non
 
 def test_operator_script_is_explicit_and_does_not_use_destructive_process_controls() -> None:
     script = OPERATOR_SCRIPT.read_text(encoding="utf-8")
-    for token in ("$OutputPath", "$SourceFolder", ".Queries.Add", "Queries.Item", "Get-FileHash", "-Force", "try", "finally", "Refresh All"):
+    for token in ("$OutputPath", "$SourceFolder", ".Queries.Add", "Queries.Item", "Get-FileHash", "New-RectangularValues", "Assert-RectangularValues", "SELECT * FROM [fact_Operations]", "try", "finally"):
         assert token in script
+    assert "[switch]$Force" not in script
+    assert "Pass -Force" not in script
+    assert "Test-PathWithin $resolvedOutput $resolvedSource -or" not in script
+    assert "(Test-PathWithin $resolvedOutput $resolvedSource)" in script
+    assert "return ,$array" in script
     lowered = script.lower()
     for forbidden in ("taskkill", "stop-process", "set-executionpolicy -scope localmachine", "trustcenter"):
         assert forbidden not in lowered
@@ -178,12 +184,12 @@ def test_cr_d3_01_configuration_precedence_and_typed_snapshot_contract() -> None
 
 def test_native_operator_harness_is_versioned_and_safe() -> None:
     script = NATIVE_OPERATOR_SCRIPT.read_text(encoding="utf-8")
+    module = (REPOSITORY_ROOT / "scripts" / "D3aNativeValidation.psm1").read_text(encoding="utf-8")
     cases = json.loads(OPERATOR_CASES.read_text(encoding="utf-8"))
     assert "WorkbookTemplate" in script
     for token in (
         "RefreshAll",
-        "CalculateUntilAsyncQueriesDone",
-        "Timeout",
+        "RefreshObservationSeconds",
         "SnapshotId",
         "EvaluationTimestampUtc",
         "expected_fact_rows",
@@ -192,8 +198,11 @@ def test_native_operator_harness_is_versioned_and_safe() -> None:
         "d3a-native-validation.csv",
         "NOT RUN",
         "S27",
+        "previous snapshot identity",
+        "Date1904",
+        "d3a_native_kpi_oracle.json",
     ):
-        assert token in script
+        assert token in (script + module)
     lowered = script.lower()
     for forbidden in ("taskkill", "stop-process", "trustcenter", "set-executionpolicy"):
         assert forbidden not in lowered
@@ -203,6 +212,45 @@ def test_native_operator_harness_is_versioned_and_safe() -> None:
         "S03-missing-expected-file",
     ]
     assert any(case["name"] == "controlled-interruption-and-recovery" for case in cases["additional_cases"])
+
+
+def test_native_oracle_covers_all_valid_and_warning_facts_and_ratios() -> None:
+    oracle = json.loads(NATIVE_ORACLE.read_text(encoding="utf-8"))
+    central = {row["scenario"]: row for row in json.loads(EXPECTED_PATH.read_text(encoding="utf-8"))}
+    expected_names = {name for name, row in central.items() if row["status"] in {"VALID", "WARNING"}}
+    assert set(oracle["scenarios"]) == expected_names
+    for name, scenario in oracle["scenarios"].items():
+        assert scenario["facts"]
+        assert scenario["weeks"]
+        for scopes in scenario["weeks"].values():
+            assert "organization" in scopes
+            for metrics in scopes.values():
+                assert set(metrics) == {"planned", "produced", "scrap", "good", "attainment", "scrap_rate"}
+                assert metrics["attainment"] is None or isinstance(metrics["attainment"], (int, float))
+                assert metrics["scrap_rate"] is None or isinstance(metrics["scrap_rate"], (int, float))
+
+
+def test_native_oracle_values_are_independent_of_m_sources() -> None:
+    oracle = json.loads(NATIVE_ORACLE.read_text(encoding="utf-8"))["scenarios"]
+    for scenario_name, scenario_oracle in oracle.items():
+        actual = evaluate_folder(SCENARIOS_DIR / scenario_name / "data")
+        actual_facts = {
+            (row["WeekStart"], row["Plant"]): (
+                row["PlannedUnits"], row["ProducedUnits"], row["ScrapUnits"], row["ProducedUnits"] - row["ScrapUnits"]
+            )
+            for row in actual["rows"]
+        }
+        oracle_facts = {
+            (row["WeekStart"], row["Plant"]): (row["PlannedUnits"], row["ProducedUnits"], row["ScrapUnits"], row["GoodUnits"])
+            for row in scenario_oracle["facts"]
+        }
+        assert actual_facts == oracle_facts
+
+
+def test_harness_contract_mutation_cases_are_explicit() -> None:
+    script = (REPOSITORY_ROOT / "scripts" / "test_d3a_native_validation.ps1").read_text(encoding="utf-8")
+    for token in ("mutated-attainment", "null-versus-zero", "old-snapshot-id", "invalid-date", "missing-scenario-oracle", "wrong-diagnostic-code", "wrong-count", "Expect-Fail"):
+        assert token in script
 
 
 def test_invalid_configuration_cases_are_separate_from_the_30_scenario_oracle() -> None:

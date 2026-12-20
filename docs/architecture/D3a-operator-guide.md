@@ -21,7 +21,7 @@ From PowerShell in the repository root:
   -Verbose
 ```
 
-The output path and source folder are mandatory. The script refuses to overwrite an existing workbook unless `-Force` is explicit and the destination has passed the protected-path checks. It rejects source/repository collisions and reparse-point aliases before writing, creates a private Excel COM instance, writes rectangular `cfg_Settings` and `cfg_Plants` tables, adds M queries in manifest order, verifies `Workbook.Queries.Item(...).Formula` equals each M source after save/reopen, attempts to load only `fact_Operations` through the `$Workbook$`/`Location=fact_Operations` Mashup candidate, writes a validated private evidence log, and releases only the COM objects it created. It never writes a fallback log to an unvalidated path, closes another session, changes global Trust Center policy, or invokes process termination.
+The output path and source folder are mandatory. The script rejects every existing output or log path, output/log equality, source/repository collision and reparse-point alias before any write. It creates a private Excel COM instance, writes rectangular text-formatted `cfg_Settings` and `cfg_Plants` tables, adds M queries in manifest order, verifies `Workbook.Queries.Item(...).Formula` and `Value2` string types after save/reopen, attempts to load only `fact_Operations` through the `$Workbook$`/`Location=fact_Operations` Mashup candidate with `SELECT * FROM [fact_Operations]` and foreground refresh, writes a validated private evidence log, and releases only the COM objects it created. It never overwrites arbitrary files, writes a fallback log to an unvalidated path, closes another session, changes global Trust Center policy, or invokes process termination.
 
 The Mashup OLE DB load call is intentionally marked **unverified** until a real operator run confirms it for the installed Office build. Exit code `3` means the workbook and queries were prepared but the load call was not verified; follow the manual fallback below. Exit code `1` means preparation failed. Exit code `0` only means the COM call completed without an exception; it is not native acceptance.
 
@@ -30,8 +30,8 @@ The Mashup OLE DB load call is intentionally marked **unverified** until a real 
 Use this path when the COM load is unavailable or produces an Office-version-specific dialog:
 
 1. Open a new blank workbook in Excel Desktop and save it to the explicit output path.
-2. On `Settings`, create an Excel Table named `cfg_Settings` with columns `Setting`, `Value`; enter the source folder and defaults `1`, `0.03`, `UTC`.
-3. On `PlantConfig`, create `cfg_Plants` with rows `A/plant-a.xlsx`, `B/plant-b.xlsx`, and `C/plant-c.xlsx`.
+2. On `Settings`, create an Excel Table named `cfg_Settings` with columns `Setting`, `Value`; format both columns as **Text** before entering the source folder and values `1`, `0.03`, `UTC`.
+3. On `PlantConfig`, format both columns as **Text**, then create `cfg_Plants` with rows `A/plant-a.xlsx`, `B/plant-b.xlsx`, and `C/plant-c.xlsx`.
 4. Open the existing queries in the prepared workbook. If the preparation utility could not add them, create only the missing queries from `power-query/` in the order listed by `power-query/manifest.json`; do not create duplicates or alter query names.
 5. Keep all queries connection-only except `fact_Operations`. Load `fact_Operations` to a table on a `Snapshot` sheet. Do not create a separate independent load for facts or status.
 6. Disable background refresh where supported. Run `Refresh All` in the foreground and wait for completion.
@@ -39,7 +39,9 @@ Use this path when the COM load is unavailable or produces an Office-version-spe
 
 Use the versioned [D3a scenario matrix](../../tests/d3a_scenario_matrix.json) for the expected status, diagnostic codes, fact count, aggregate count, and native test condition for all 30 scenarios. Configuration mutations are separate in [d3a_configuration_cases.json](../../tests/d3a_configuration_cases.json); they must produce controlled `INVALID` diagnostics and are not folded into the 30-case D2 oracle.
 
-For the automated Windows run, execute `scripts/run_d3a_native_validation.ps1` with a prepared workbook and a new output directory outside the checkout. The harness copies every scenario, refreshes the actual loaded snapshot, compares status/severity/counts/KPIs to the matrix and independent oracle, and writes `d3a-native-validation.csv` and `d3a-native-validation.json`. It includes the documented baseline/update/invalid/recovery sequence and separate relocation, repeated-refresh, interruption/recovery and S27 discovery cases. It reports `NOT RUN` for unavailable Excel COM or cache/cancellation behavior; it never manufactures PASS from a successful COM call.
+For the automated Windows run, execute `scripts/run_d3a_native_validation.ps1` with a prepared workbook and a new output directory outside the checkout. The harness uses one open workbook and one physical load for baseline → update → invalid → recovery, requires a new `SnapshotId`/timestamp on every refresh, then runs every matrix case in isolated copies. It checks query formulas, the single physical load, status/severity/counts, actual KPI columns with numeric tolerance, null versus zero, all fact keys/values/lineage, Excel serial dates (including Date1904), and writes uniform CSV/JSON evidence. Relocation and repeated refresh are executable additional cases. Controlled interruption/recovery and S27 native discovery have explicit operator steps and remain `NOT RUN` until the operator records evidence; a missing mandatory result forces overall `NOT RUN`.
+
+Run the COM-free validator tests with `scripts/test_d3a_native_validation.ps1`. They mutate attainment, scrap-rate nulls, snapshot identity, dates, scenario lookup, diagnostic codes and counts; each mutation must be rejected. This Linux environment has no PowerShell/Excel COM, so those tests are reported `NOT RUN` here rather than being represented as PASS.
 
 ## Native evidence package
 

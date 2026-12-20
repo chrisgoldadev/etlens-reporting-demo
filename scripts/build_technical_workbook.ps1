@@ -9,8 +9,7 @@ param(
     [string]$SourceFolder,
 
     [string]$QueryDirectory = (Join-Path $PSScriptRoot "..\power-query"),
-    [string]$LogPath,
-    [switch]$Force
+    [string]$LogPath
 )
 
 # Windows/Excel-only preparation utility. It creates a technical workbook in
@@ -86,8 +85,11 @@ function Assert-ConfigurationTable {
     }
     for ($row = 0; $row -lt $Expected.Count; $row++) {
         for ($column = 0; $column -lt $Expected[$row].Count; $column++) {
-            $actual = [string]$table.Range.Item($row + 1, $column + 1).Value2
-            if ($actual -ne $Expected[$row][$column]) {
+            $actualValue = $table.Range.Item($row + 1, $column + 1).Value2
+            if ($actualValue -isnot [string]) {
+                throw "Configuration table $TableName contains a non-text Value2 at row $row column $column."
+            }
+            if ([string]$actualValue -ne $Expected[$row][$column]) {
                 throw "Configuration table $TableName differs at row $row column $column."
             }
         }
@@ -102,7 +104,30 @@ function New-RectangularValues {
             $array[$row, $column] = $Rows[$row][$column]
         }
     }
-    return $array
+    # Unary comma prevents PowerShell from enumerating object[,] through the
+    # pipeline and guarantees one rectangular COM value is returned.
+    return ,$array
+}
+
+function Assert-RectangularValues {
+    param([object]$Value, [int]$Rows, [int]$Columns)
+    if ($null -eq $Value -or $Value.GetType().FullName -ne "System.Object[,]" -or $Value.Rank -ne 2) {
+        throw "Configuration values must be one System.Object[,] value."
+    }
+    if ($Value.GetLength(0) -ne $Rows -or $Value.GetLength(1) -ne $Columns) {
+        throw "Configuration values have unexpected dimensions."
+    }
+}
+
+function Assert-NewFilePath {
+    param([string]$Path, [string]$Label)
+    if (Test-Path -LiteralPath $Path) {
+        $item = Get-Item -LiteralPath $Path -Force
+        if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw "$Label is a reparse point; refusing to write."
+        }
+        throw "$Label already exists; overwriting is never allowed."
+    }
 }
 
 function Assert-QueryFormulas {
@@ -135,20 +160,32 @@ try {
     Assert-NoReparsePoint (Split-Path -Parent $resolvedOutput)
     Assert-NoReparsePoint (Split-Path -Parent $resolvedLog)
 
-    if (Test-PathWithin $resolvedOutput $resolvedSource -or Test-PathWithin $resolvedLog $resolvedSource) { throw "Output and log must be outside SourceFolder." }
-    if (Test-PathWithin $resolvedOutput $resolvedQueries -or Test-PathWithin $resolvedLog $resolvedQueries) { throw "Output and log must be outside QueryDirectory." }
-    if (Test-PathWithin $resolvedOutput $repositoryRoot -or Test-PathWithin $resolvedLog $repositoryRoot) { throw "Output and log must be outside the repository checkout." }
+    if ((Test-PathWithin $resolvedOutput $resolvedSource) -or (Test-PathWithin $resolvedLog $resolvedSource)) { throw "Output and log must be outside SourceFolder." }
+    if ((Test-PathWithin $resolvedOutput $resolvedQueries) -or (Test-PathWithin $resolvedLog $resolvedQueries)) { throw "Output and log must be outside QueryDirectory." }
+    if ((Test-PathWithin $resolvedOutput $repositoryRoot) -or (Test-PathWithin $resolvedLog $repositoryRoot)) { throw "Output and log must be outside the repository checkout." }
+    if ([System.StringComparer]::OrdinalIgnoreCase.Equals($resolvedOutput, $resolvedLog)) { throw "OutputPath and LogPath must be different files." }
     if ([System.IO.Path]::GetExtension($resolvedOutput) -ine ".xlsx") { throw "OutputPath must use the .xlsx extension." }
-    if ((Test-Path -LiteralPath $resolvedOutput) -and -not $Force) { throw "Refusing to overwrite an existing output workbook. Pass -Force explicitly." }
-    if ((Test-Path -LiteralPath $resolvedOutput) -and (Get-Item -LiteralPath $resolvedOutput).PSIsContainer) { throw "OutputPath must be a workbook file, not a directory." }
+    Assert-NewFilePath $resolvedOutput "OutputPath"
+    Assert-NewFilePath $resolvedLog "LogPath"
+    foreach ($sourceEntry in Get-ChildItem -LiteralPath $resolvedSource -Force) { Assert-NoReparsePoint $sourceEntry.FullName }
+    foreach ($queryEntry in Get-ChildItem -LiteralPath $resolvedQueries -Force) { Assert-NoReparsePoint $queryEntry.FullName }
+
+    $manifestPath = Join-Path $resolvedQueries "manifest.json"
+    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "manifest.json is missing from QueryDirectory." }
+    Assert-NoReparsePoint $manifestPath
+    $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($entry in $manifest.query_order) {
+        $queryPath = Join-Path $resolvedQueries $entry.file
+        if (-not (Test-Path -LiteralPath $queryPath -PathType Leaf)) { throw "Missing M source for query $($entry.name)." }
+        Assert-NoReparsePoint $queryPath
+    }
+
     $outputParent = Split-Path -Parent $resolvedOutput
-    if (-not (Test-Path -LiteralPath $outputParent -PathType Container)) { New-Item -ItemType Directory -Path $outputParent -Force | Out-Null }
     $logParent = Split-Path -Parent $resolvedLog
+    if (-not (Test-Path -LiteralPath $outputParent -PathType Container)) { New-Item -ItemType Directory -Path $outputParent -Force | Out-Null }
     if (-not (Test-Path -LiteralPath $logParent -PathType Container)) { New-Item -ItemType Directory -Path $logParent -Force | Out-Null }
     $validatedLogPath = $resolvedLog
 
-    $manifestPath = Join-Path $resolvedQueries "manifest.json"
-    $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
     Write-Log "Starting technical workbook preparation."
     Write-Log "Source and output paths passed preflight; local paths remain private evidence."
 
@@ -165,7 +202,10 @@ try {
         @("TimestampZone", "UTC")
     )
     $settings = Get-OrCreateSheet -Book $workbook -Name "Settings"
-    $settings.Range("A1:B5").Value2 = New-RectangularValues $settingsExpected
+    $settings.Range("A1:B5").NumberFormat = "@"
+    $settingsValues = New-RectangularValues $settingsExpected
+    Assert-RectangularValues $settingsValues 5 2
+    $settings.Range("A1:B5").Value2 = $settingsValues
     $settingsTable = $settings.ListObjects.Add(1, $settings.Range("A1:B5"), $null, 1)
     $settingsTable.Name = "cfg_Settings"
 
@@ -176,7 +216,10 @@ try {
         @("C", "plant-c.xlsx")
     )
     $plants = Get-OrCreateSheet -Book $workbook -Name "PlantConfig"
-    $plants.Range("A1:B4").Value2 = New-RectangularValues $plantsExpected
+    $plants.Range("A1:B4").NumberFormat = "@"
+    $plantsValues = New-RectangularValues $plantsExpected
+    Assert-RectangularValues $plantsValues 4 2
+    $plants.Range("A1:B4").Value2 = $plantsValues
     $plantsTable = $plants.ListObjects.Add(1, $plants.Range("A1:B4"), $null, 1)
     $plantsTable.Name = "cfg_Plants"
     Assert-ConfigurationTable $settings "cfg_Settings" $settingsExpected
@@ -200,8 +243,8 @@ try {
     # Reopen the saved file before any candidate load. This verifies the actual
     # persisted configuration/query formulas rather than only the COM objects.
     $workbook = $excel.Workbooks.Open($resolvedOutput)
-    Assert-ConfigurationTable (Get-OrCreateSheet -Book $workbook -Name "Settings") "cfg_Settings" $settingsExpected
-    Assert-ConfigurationTable (Get-OrCreateSheet -Book $workbook -Name "PlantConfig") "cfg_Plants" $plantsExpected
+    Assert-ConfigurationTable $workbook.Worksheets.Item("Settings") "cfg_Settings" $settingsExpected
+    Assert-ConfigurationTable $workbook.Worksheets.Item("PlantConfig") "cfg_Plants" $plantsExpected
     Assert-QueryFormulas $workbook $manifest $resolvedQueries
 
     foreach ($connection in $workbook.Connections) {
@@ -210,10 +253,13 @@ try {
     $snapshot = Get-OrCreateSheet -Book $workbook -Name "Snapshot"
     $loadSucceeded = $false
     try {
-        # Excel's documented candidate uses the workbook data source and the
-        # exact query Location. Completion is not native acceptance.
+        # Candidate Mashup connection: workbook data source, exact Location,
+        # explicit SELECT and foreground refresh. Completion is not acceptance.
         $connectionString = 'OLEDB;Provider=Microsoft.Mashup.OleDb.1;Data Source=$Workbook$;Location=fact_Operations;Extended Properties=""'
-        $loaded = $snapshot.ListObjects.Add(0, $connectionString, $true, $null, $snapshot.Range("A1"))
+        $mashupConnection = $workbook.Connections.Add2("ETLens fact_Operations", "Connection to fact_Operations", $connectionString, "fact_Operations", 1, $true)
+        $mashupConnection.OLEDBConnection.CommandText = 'SELECT * FROM [fact_Operations]'
+        $mashupConnection.OLEDBConnection.BackgroundQuery = $false
+        $loaded = $snapshot.ListObjects.Add(0, $mashupConnection, $true, 1, $snapshot.Range("A1"))
         $loaded.Name = "tbl_fact_Operations"
         $loadSucceeded = $true
         Write-Log "Candidate fact_Operations load call completed without COM error; native verification remains NOT RUN."
