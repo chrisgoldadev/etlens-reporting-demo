@@ -43,6 +43,8 @@ jobs:
             foreach ($failure in $parseFailures) { Write-Output "::error file=.github/workflows/d3a-runtime-readiness.yml::$failure" }
             throw (($parseFailures -join [Environment]::NewLine))
           }
+          'PowerShell parser exit code: 0' | Tee-Object -FilePath (Join-Path $evidence 'exit-codes.log') -Append | Write-Host
+          'PowerShell parser exit code: 0' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Run COM-free native validator
         shell: pwsh
@@ -54,7 +56,10 @@ jobs:
           & pwsh -NoLogo -NoProfile -NonInteractive -File scripts/test_d3a_native_validation.ps1 `
             -RepositoryRoot $pwd `
             -OutputPath (Join-Path $evidence 'd3a-harness-contract-tests.json')
-          if ($LASTEXITCODE -ne 0) { throw "test_d3a_native_validation.ps1 exited with code $LASTEXITCODE." }
+          $testExit = $LASTEXITCODE
+          "test_d3a_native_validation.ps1 exit code: $testExit" | Tee-Object -FilePath (Join-Path $evidence 'exit-codes.log') -Append | Write-Host
+          "test_d3a_native_validation.ps1 exit code: $testExit" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($testExit -ne 0) { throw "test_d3a_native_validation.ps1 exited with code $testExit." }
 
       - name: Run minimal Windows preflight
         shell: pwsh
@@ -67,9 +72,12 @@ jobs:
               -RepositoryRoot $pwd `
               -OutputDirectory $evidence 2>&1
             $preflightOutput | ForEach-Object { Write-Host $_ }
-            if ($LASTEXITCODE -ne 0) {
+            $preflightExit = $LASTEXITCODE
+            "preflight_d3a_windows.ps1 exit code: $preflightExit" | Tee-Object -FilePath (Join-Path $evidence 'exit-codes.log') -Append | Write-Host
+            "preflight_d3a_windows.ps1 exit code: $preflightExit" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            if ($preflightExit -ne 0) {
               $details = ($preflightOutput | ForEach-Object { [string]$_ }) -join '; '
-              throw "preflight_d3a_windows.ps1 exited with code $($LASTEXITCODE): $details"
+              throw "preflight_d3a_windows.ps1 exited with code $($preflightExit): $details"
             }
           }
           catch {
