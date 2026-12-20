@@ -15,19 +15,19 @@ if (($output + [System.IO.Path]::DirectorySeparatorChar).StartsWith($repoPrefix,
 $parent = Split-Path -Parent $output
 if (-not (Test-Path -LiteralPath $parent -PathType Container)) { New-Item -ItemType Directory -Path $parent | Out-Null }
 New-Item -ItemType Directory -Path $output | Out-Null
-$isWindows = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
+$windowsPlatform = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
 $mHashes = [ordered]@{}
 foreach ($source in Get-ChildItem -LiteralPath (Join-Path $repo "power-query") -Filter "*.m" -File | Sort-Object Name) { $mHashes[$source.Name] = (Get-FileHash -LiteralPath $source.FullName -Algorithm SHA256).Hash }
 $result = [ordered]@{
     Gate = "D3c-Windows-preflight"
-    NativeStatus = if ($isWindows) { "PASS" } else { "NOT RUN" }
+    NativeStatus = if ($windowsPlatform) { "PASS" } else { "NOT RUN" }
     PowerShellVersion = $PSVersionTable.PSVersion.ToString()
-    WindowsPlatform = $isWindows
+    WindowsPlatform = $windowsPlatform
     RepositorySha = (git -C $repo rev-parse HEAD 2>$null)
     MSourceSHA256 = $mHashes
     ExcelCOM = "NOT CHECKED BY DESIGN"
-    Reason = if ($isWindows) { "Windows path/runtime preflight passed; Excel COM is deliberately not instantiated by this gate." } else { "This gate requires Windows; no machine/runtime changes were made." }
+    Reason = if ($windowsPlatform) { "Windows path/runtime preflight passed; Excel COM is deliberately not instantiated by this gate." } else { "This gate requires Windows; no machine/runtime changes were made." }
 }
 $result | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $output "d3c-windows-preflight.json") -Encoding UTF8
-if (-not $isWindows) { exit 3 }
+if (-not $windowsPlatform) { exit 3 }
 exit 0
