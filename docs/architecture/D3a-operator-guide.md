@@ -15,7 +15,6 @@ Status: **Preparation only.** This guide and the PowerShell utility are not a na
 From PowerShell in the repository root:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\scripts\build_technical_workbook.ps1 `
   -OutputPath "C:\ETLens\evidence\ETLens_D3a_Technical.xlsx" `
   -SourceFolder "C:\ETLens\sources" `
