@@ -61,12 +61,16 @@ jobs:
         if: always()
         run: |
           $ErrorActionPreference = 'Stop'
-          $evidence = Join-Path $env:RUNNER_TEMP 'etlens-d3a-preflight'
+          $evidence = Join-Path $env:RUNNER_TEMP ("etlens-d3a-preflight-" + $env:GITHUB_RUN_ID)
           try {
-            & pwsh -NoLogo -NoProfile -NonInteractive -File scripts/preflight_d3a_windows.ps1 `
+            $preflightOutput = & pwsh -NoLogo -NoProfile -NonInteractive -File scripts/preflight_d3a_windows.ps1 `
               -RepositoryRoot $pwd `
-              -OutputDirectory $evidence
-            if ($LASTEXITCODE -ne 0) { throw "preflight_d3a_windows.ps1 exited with code $LASTEXITCODE." }
+              -OutputDirectory $evidence 2>&1
+            $preflightOutput | ForEach-Object { Write-Host $_ }
+            if ($LASTEXITCODE -ne 0) {
+              $details = ($preflightOutput | ForEach-Object { [string]$_ }) -join '; '
+              throw "preflight_d3a_windows.ps1 exited with code $($LASTEXITCODE): $details"
+            }
           }
           catch {
             Write-Output "::error file=scripts/preflight_d3a_windows.ps1::$($_.Exception.Message)"
@@ -80,6 +84,6 @@ jobs:
           name: d3a-runtime-readiness-evidence
           path: |
             ${{ runner.temp }}/etlens-d3a-runtime
-            ${{ runner.temp }}/etlens-d3a-preflight
+            ${{ runner.temp }}/etlens-d3a-preflight-*
             ${{ runner.temp }}/etlens-d3a-parse
           if-no-files-found: warn

@@ -76,7 +76,7 @@ function New-Result {
         [string]$SnapshotId, [string]$EvaluationTimestampUtc, [string]$PreviousSnapshotId,
         [object[]]$ErrorCodes, [object[]]$WarningCodes, [object[]]$InfoCodes,
         [string]$Reason, [string]$EvidencePath
-    ) {
+    )
     return [pscustomobject][ordered]@{
         RunType = $RunType; RunIndex = $RunIndex; Scenario = $Scenario; CaseName = $CaseName
         NativeStatus = $NativeStatus; ActualStatus = $ActualStatus; FactRows = $FactRows; AggregateRows = $AggregateRows
@@ -85,7 +85,7 @@ function New-Result {
         WarningCodes = if ($null -eq $WarningCodes) { "" } else { ($WarningCodes -join ";") }
         InfoCodes = if ($null -eq $InfoCodes) { "" } else { ($InfoCodes -join ";") }
         Reason = $Reason; EvidencePath = $EvidencePath
-    }
+}
 }
 
 function Add-NotRunResult {
