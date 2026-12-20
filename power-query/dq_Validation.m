@@ -66,9 +66,16 @@ let
         ),
         Table.ColumnNames(EmptyDiagnostics)
     ),
-    BusinessDiagnostics = Table.Combine({DuplicateDiagnostics, MissingWeekDiagnostics, MissingPlantDiagnostics}),
-    Diagnostics = Table.Combine({StageDiagnostics, EmptyDatasetDiagnostics, BusinessDiagnostics}),
     WarningCodes = List.Distinct(List.Combine({if List.Contains(CleanRows[PlannedUnits], 0) then {"ZERO_PLAN"} else {}, if List.Contains(CleanRows[ProducedUnits], 0) then {"ZERO_PRODUCTION"} else {}})),
+    WarningDiagnostics = Table.FromRecords(
+        List.Transform(
+            WarningCodes,
+            (code as text) => [Severity = "WARNING", Code = code, SourceFile = null, Plant = null, WeekStart = null, RowReference = null, Message = "A zero denominator affects only the corresponding KPI ratio."]
+        ),
+        Table.ColumnNames(EmptyDiagnostics)
+    ),
+    BusinessDiagnostics = Table.Combine({DuplicateDiagnostics, MissingWeekDiagnostics, MissingPlantDiagnostics}),
+    Diagnostics = Table.Combine({StageDiagnostics, EmptyDatasetDiagnostics, BusinessDiagnostics, WarningDiagnostics}),
     ErrorCount = Table.RowCount(Table.SelectRows(Diagnostics, each [Severity] = "ERROR")),
     Status = if ErrorCount > 0 then "INVALID" else if List.Count(WarningCodes) > 0 then "WARNING" else "VALID",
     EvaluationTimestampUtc = DateTimeZone.UtcNow(),

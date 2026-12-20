@@ -68,6 +68,9 @@ The stable diagnostic codes mirror the D2 oracle. Errors retain source filename,
 | `MetricLevel`, `MetricScope` | text | `ROW`, `PLANT`, or `ORGANIZATION` context |
 | `PlannedTotal`, `ProducedTotal`, `ScrapTotal`, `GoodTotal` | integer | aggregate totals |
 | `Attainment`, `ScrapRate` | number nullable | ratios of sums; null means `N/A` in presentation |
+| `FileCount`, `RowCount`, `WeekCount` | integer | completed status counts |
+| `FirstWeek`, `LastWeek` | date nullable | completed status week range |
+| `DiagnosticCount`, `ErrorCount`, `WarningCount` | integer | completed status diagnostic counts |
 
 `VALID` publishes facts, aggregates, diagnostics, and status. `WARNING` publishes the same with a warning status. `INVALID` publishes status and diagnostics only; no fact or business aggregate rows are emitted. This prevents partial current values from being presented as valid.
 
