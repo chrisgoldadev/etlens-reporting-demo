@@ -39,7 +39,10 @@ jobs:
             Add-Content -LiteralPath $parseLog -Value "PASS $($file.FullName)"
             Write-Host "Parsed $($file.FullName)"
           }
-          if ($parseFailures.Count -gt 0) { throw (($parseFailures -join [Environment]::NewLine)) }
+          if ($parseFailures.Count -gt 0) {
+            foreach ($failure in $parseFailures) { Write-Output "::error file=.github/workflows/d3a-runtime-readiness.yml::$failure" }
+            throw (($parseFailures -join [Environment]::NewLine))
+          }
 
       - name: Run COM-free native validator
         shell: pwsh
@@ -59,10 +62,16 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $evidence = Join-Path $env:RUNNER_TEMP 'etlens-d3a-preflight'
-          & pwsh -NoLogo -NoProfile -NonInteractive -File scripts/preflight_d3a_windows.ps1 `
-            -RepositoryRoot $pwd `
-            -OutputDirectory $evidence
-          if ($LASTEXITCODE -ne 0) { throw "preflight_d3a_windows.ps1 exited with code $LASTEXITCODE." }
+          try {
+            & pwsh -NoLogo -NoProfile -NonInteractive -File scripts/preflight_d3a_windows.ps1 `
+              -RepositoryRoot $pwd `
+              -OutputDirectory $evidence
+            if ($LASTEXITCODE -ne 0) { throw "preflight_d3a_windows.ps1 exited with code $LASTEXITCODE." }
+          }
+          catch {
+            Write-Output "::error file=scripts/preflight_d3a_windows.ps1::$($_.Exception.Message)"
+            throw
+          }
 
       - name: Upload readiness evidence
         if: always()
