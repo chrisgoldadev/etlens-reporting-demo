@@ -26,6 +26,9 @@ This project is not a client engagement and does not contain employer data or so
 - [D3a scenario matrix](tests/d3a_scenario_matrix.json)
 - [D3a configuration cases](tests/d3a_configuration_cases.json)
 - [D3a native KPI and fact oracle](tests/d3a_native_kpi_oracle.json)
+- [Isolated S27 native discovery query](tests/d3a_s27_discovery_test.m)
+- [S27 isolated native runner](scripts/run_d3a_s27_native.ps1)
+- [D3c Windows preflight](scripts/preflight_d3a_windows.ps1)
 
 ## Developer fixture workflow
 

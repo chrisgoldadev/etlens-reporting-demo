@@ -63,8 +63,9 @@ let
     TargetAttainmentTry = try Number.FromText(Text.From(TargetAttainmentRaw), "en-US"),
     TargetScrapTry = try Number.FromText(Text.From(TargetScrapRaw), "en-US"),
     TimestampZoneInvalid = if TimestampZoneRaw = null then true else TimestampZoneRaw <> "UTC",
+    KeysValid = List.Count(DuplicateNames) = 0 and List.Count(MissingNames) = 0,
     ValueRangeDiagnostics =
-        if SourceFolderInvalid or TargetAttainmentTry[HasError] or TargetScrapTry[HasError] or TimestampZoneInvalid then
+        if KeysValid and (SourceFolderInvalid or TargetAttainmentTry[HasError] or TargetScrapTry[HasError] or TimestampZoneInvalid) then
             #table(Table.ColumnNames(EmptyDiagnostics), {Record.FieldValues(Diagnostic("INVALID_SETTINGS_VALUE", "SourceFolder, numeric targets and TimestampZone=UTC must be valid and deterministic."))})
         else
             EmptyDiagnostics,

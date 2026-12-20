@@ -10,7 +10,8 @@
     {"name": "cfg_Settings", "file": "cfg_Settings.m", "dependencies": [], "load": "connection-only"},
     {"name": "cfg_Plants", "file": "cfg_Plants.m", "dependencies": [], "load": "connection-only"},
     {"name": "fn_ReadOperations", "file": "fn_ReadOperations.m", "dependencies": ["cfg_Plants"], "load": "connection-only"},
-    {"name": "stg_SourceFiles", "file": "stg_SourceFiles.m", "dependencies": ["cfg_Settings", "cfg_Plants"], "load": "connection-only"},
+    {"name": "fn_DiscoverExpectedFiles", "file": "fn_DiscoverExpectedFiles.m", "dependencies": ["cfg_Plants"], "load": "connection-only"},
+    {"name": "stg_SourceFiles", "file": "stg_SourceFiles.m", "dependencies": ["cfg_Settings", "cfg_Plants", "fn_DiscoverExpectedFiles"], "load": "connection-only"},
     {"name": "stg_Operations", "file": "stg_Operations.m", "dependencies": ["stg_SourceFiles", "fn_ReadOperations"], "load": "connection-only"},
     {"name": "dq_Validation", "file": "dq_Validation.m", "dependencies": ["stg_Operations", "cfg_Settings", "cfg_Plants"], "load": "connection-only"},
     {"name": "fact_Operations", "file": "fact_Operations.m", "dependencies": ["dq_Validation"], "load": "authoritative-snapshot"},
@@ -21,7 +22,7 @@
   "authoritative_record_types": ["STATUS", "FACT", "DIAGNOSTIC", "AGGREGATE"],
   "load_plan": {
     "physical_load": "fact_Operations only",
-    "connection_only": ["cfg_Settings", "cfg_Plants", "fn_ReadOperations", "stg_SourceFiles", "stg_Operations", "dq_Validation", "agg_WeeklyPerformance", "rpt_RefreshStatus"],
+    "connection_only": ["cfg_Settings", "cfg_Plants", "fn_ReadOperations", "fn_DiscoverExpectedFiles", "stg_SourceFiles", "stg_Operations", "dq_Validation", "agg_WeeklyPerformance", "rpt_RefreshStatus"],
     "refresh_mode": "foreground; operator verifies completion and snapshot timestamp",
     "background_refresh": "disabled where supported by Excel Desktop"
   }

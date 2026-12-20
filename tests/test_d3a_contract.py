@@ -17,6 +17,7 @@ NATIVE_OPERATOR_SCRIPT = REPOSITORY_ROOT / "scripts" / "run_d3a_native_validatio
 OPERATOR_CASES = REPOSITORY_ROOT / "tests" / "d3a_operator_cases.json"
 CONFIGURATION_CASES = REPOSITORY_ROOT / "tests" / "d3a_configuration_cases.json"
 NATIVE_ORACLE = REPOSITORY_ROOT / "tests" / "d3a_native_kpi_oracle.json"
+S27_TEST_QUERY = REPOSITORY_ROOT / "tests" / "d3a_s27_discovery_test.m"
 
 
 def load_manifest() -> dict[str, object]:
@@ -81,6 +82,7 @@ def test_m_sources_cover_contract_layers_and_diagnostics_without_local_paths() -
         "DUPLICATE_BUSINESS_KEY",
         "SCRAP_GREATER_THAN_PRODUCED",
         "AMBIGUOUS_EXPECTED_FILE",
+        "fn_DiscoverExpectedFiles",
     ):
         assert token in source, token
     assert not re.search(r"(?:/workspace|/home/|/Users/|[A-Za-z]:\\)", source)
@@ -198,9 +200,12 @@ def test_native_operator_harness_is_versioned_and_safe() -> None:
         "d3a-native-validation.csv",
         "NOT RUN",
         "S27",
-        "previous snapshot identity",
+        "stale snapshot identity",
         "Date1904",
         "d3a_native_kpi_oracle.json",
+        "ModelTables",
+        "physical fact_Operations table",
+        "externally loaded table",
     ):
         assert token in (script + module)
     lowered = script.lower()
@@ -249,14 +254,51 @@ def test_native_oracle_values_are_independent_of_m_sources() -> None:
 
 def test_harness_contract_mutation_cases_are_explicit() -> None:
     script = (REPOSITORY_ROOT / "scripts" / "test_d3a_native_validation.ps1").read_text(encoding="utf-8")
-    for token in ("mutated-attainment", "null-versus-zero", "old-snapshot-id", "invalid-date", "missing-scenario-oracle", "wrong-diagnostic-code", "wrong-count", "Expect-Fail"):
+    module = (REPOSITORY_ROOT / "scripts" / "D3aNativeValidation.psm1").read_text(encoding="utf-8")
+    for token in ("mutated-attainment", "null-versus-zero", "old-snapshot-id", "invalid-date", "missing-scenario-oracle", "wrong-diagnostic-code", "wrong-count", "empty-snapshot-id", "unchanged-timestamp", "non-finite-ratio", "null-count", "fractional-count", "fractional-fact-units", "source-row-lineage", "unknown-record-type", "com-array-lower-bounds", "Expect-Fail"):
         assert token in script
+    for token in ("GetLowerBound", "GetUpperBound", "Every snapshot record must have a non-empty identity", "parsable UTC timestamp", "Unknown RecordType", "Assert-NonNegativeInteger", "SourceRow lineage", "TimestampUtc"):
+        assert token in module
+
+
+def test_s27_uses_shared_discovery_function_and_isolates_product_load() -> None:
+    discovery = (POWER_QUERY_DIR / "fn_DiscoverExpectedFiles.m").read_text(encoding="utf-8")
+    production = (POWER_QUERY_DIR / "stg_SourceFiles.m").read_text(encoding="utf-8")
+    test_query = S27_TEST_QUERY.read_text(encoding="utf-8")
+    assert "fn_DiscoverExpectedFiles(DirectContents, Plants)" in production
+    assert "fn_DiscoverExpectedFiles(SyntheticContents, cfg_Plants[Plants])" in test_query
+    assert "PLANT-A.XLSX" in test_query and "plant-a.xlsx" in test_query
+    assert "AMBIGUOUS_EXPECTED_FILE" in discovery
+    assert "MISSING_EXPECTED_FILE" in test_query
+    manifest = load_manifest()
+    entry = next(item for item in manifest["query_order"] if item["name"] == "fn_DiscoverExpectedFiles")
+    assert entry["load"] == "connection-only"
+
+
+def test_s22_and_configuration_precedence_gate_secondary_discovery_diagnostics() -> None:
+    source = (POWER_QUERY_DIR / "stg_SourceFiles.m").read_text(encoding="utf-8")
+    assert "DiscoveryAvailable" in source
+    assert "if DiscoveryAvailable then fn_DiscoverExpectedFiles" in source
+    assert "Files = if DiscoveryAvailable then Discovery[Files]" in source
+    cases = json.loads(CONFIGURATION_CASES.read_text(encoding="utf-8"))["cases"]
+    assert {case["name"] for case in cases} == {
+        "missing-plant-table", "duplicate-plant-key", "unexpected-plant-mapping",
+        "missing-settings-key", "duplicate-settings-key", "invalid-settings-value",
+    }
+
+
+def test_windows_preflight_is_a_non_com_first_gate() -> None:
+    script = (REPOSITORY_ROOT / "scripts" / "preflight_d3a_windows.ps1").read_text(encoding="utf-8")
+    assert "D3c-Windows-preflight" in script
+    assert "ExcelCOM = \"NOT CHECKED BY DESIGN\"" in script
+    assert "New-Object -ComObject" not in script
+    assert "d3c-windows-preflight.json" in script
 
 
 def test_invalid_configuration_cases_are_separate_from_the_30_scenario_oracle() -> None:
     cases = json.loads(CONFIGURATION_CASES.read_text(encoding="utf-8"))["cases"]
     central = json.loads(EXPECTED_PATH.read_text(encoding="utf-8"))
     assert len(central) == 30
-    assert len(cases) >= 5
+    assert len(cases) == 6
     assert not {case["name"] for case in cases} & {row["scenario"] for row in central}
     assert all(case["expected_status"] == "INVALID" for case in cases)

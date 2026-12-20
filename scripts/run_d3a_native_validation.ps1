@@ -147,17 +147,33 @@ function Assert-QueryFormulas {
 function Assert-PhysicalLoadPlan {
     param([object]$Book)
     $snapshotTables = @()
+    $externalTables = @()
     foreach ($sheet in $Book.Worksheets) {
         foreach ($table in $sheet.ListObjects) {
             if ([string]::Equals([string]$table.Name, "tbl_fact_Operations", [System.StringComparison]::OrdinalIgnoreCase) -or
                 [string]::Equals([string]$table.Name, "fact_Operations", [System.StringComparison]::OrdinalIgnoreCase)) {
                 $snapshotTables += $table
             }
+            try {
+                $queryTable = $table.QueryTable
+                if ($null -ne $queryTable) { $externalTables += $table }
+            }
+            catch { }
         }
     }
     if ($snapshotTables.Count -ne 1) { throw "Expected exactly one physical fact_Operations table; found $($snapshotTables.Count)." }
+    if ($externalTables.Count -ne 1 -or $externalTables[0].Name -ne $snapshotTables[0].Name) { throw "Expected exactly one externally loaded table, fact_Operations only; found $($externalTables.Count)." }
     $factConnections = @($Book.Connections | Where-Object { [string]$_.Name -match "fact_Operations" })
     if ($factConnections.Count -ne 1) { throw "Expected exactly one fact_Operations connection; found $($factConnections.Count)." }
+    try {
+        $modelTables = @($Book.Model.ModelTables)
+        if ($modelTables.Count -gt 0) { throw "fact_Operations must not be loaded to the workbook data model; found $($modelTables.Count) model table(s)." }
+    }
+    catch {
+        if ($_.Exception.Message -like "*must not be loaded*") { throw }
+        # Older Excel builds may not expose Model.ModelTables through COM;
+        # retain the explicit manual gate in that case.
+    }
     try { $factConnections[0].OLEDBConnection.BackgroundQuery = $false } catch { }
 }
 
@@ -198,6 +214,20 @@ function Read-SnapshotRecords {
     return @($records)
 }
 
+function Write-SnapshotEvidence {
+    param([object[]]$Records, [string]$EvidencePath, [string]$CaseName)
+    if (-not (Test-Path -LiteralPath $EvidencePath -PathType Container)) { New-Item -ItemType Directory -Path $EvidencePath | Out-Null }
+    $safeName = ($CaseName -replace "[^A-Za-z0-9._-]", "_")
+    $columns = @("RecordType", "SnapshotId", "EvaluationTimestampUtc", "Status", "Severity", "Code", "Message", "SourceFile", "SourceRow", "Plant", "WeekStart", "PlannedUnits", "ProducedUnits", "ScrapUnits", "GoodUnits", "MetricLevel", "MetricScope", "PlannedTotal", "ProducedTotal", "ScrapTotal", "GoodTotal", "Attainment", "ScrapRate", "FileCount", "RowCount", "WeekCount", "FirstWeek", "LastWeek", "DiagnosticCount", "ErrorCount", "WarningCount")
+    $normalized = foreach ($record in $Records) {
+        $row = [ordered]@{}
+        foreach ($column in $columns) { $row[$column] = Get-RecordValue $record $column }
+        [pscustomobject]$row
+    }
+    $normalized | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $EvidencePath ("snapshot-{0}.json" -f $safeName)) -Encoding UTF8
+    @($normalized) | Export-Csv -LiteralPath (Join-Path $EvidencePath ("snapshot-{0}.csv" -f $safeName)) -NoTypeInformation -Encoding UTF8
+}
+
 function Copy-SafeScenarioSource {
     param([string]$SourceDirectory, [string]$DestinationDirectory, [bool]$MustExist = $true)
     if ($MustExist -and -not (Test-Path -LiteralPath $SourceDirectory -PathType Container)) { throw "Scenario source directory is unavailable." }
@@ -229,18 +259,21 @@ function Invoke-RefreshCase {
         [string]$SourceDirectory, [object]$Expected, [object]$Oracle,
         [object]$PreviousIdentity, [int]$ObservationSeconds, [bool]$Date1904, [string]$EvidencePath
     )
-    Set-SourceFolder $Book $SourceDirectory
-    Set-ForegroundRefresh $Book
     $previousId = if ($null -eq $PreviousIdentity) { "" } else { $PreviousIdentity.SnapshotId }
     try {
+        Set-SourceFolder $Book $SourceDirectory
+        Set-ForegroundRefresh $Book
         if ($null -ne $PreviousIdentity) { Start-Sleep -Milliseconds 20 }
+        $refreshStartedUtc = [datetimeoffset]::UtcNow
         $Book.RefreshAll()
         Wait-ForRefreshObservation $Book $ObservationSeconds
         $records = @(Read-SnapshotRecords $Book)
-        $check = Assert-Snapshot $records $Expected $Oracle $PreviousIdentity $Date1904
+        Write-SnapshotEvidence $records $EvidencePath $CaseName
+        $check = Assert-Snapshot $records $Expected $Oracle $PreviousIdentity $Date1904 $refreshStartedUtc
         return [ordered]@{ Result = (New-Result $RunType $RunIndex $Scenario $CaseName $check.Status $check.ActualStatus $check.FactRows $check.AggregateRows $check.SnapshotId $check.EvaluationTimestampUtc $previousId $check.ErrorCodes $check.WarningCodes $check.InfoCodes "" $EvidencePath); Identity = (Get-SnapshotIdentity $records) }
     }
     catch {
+        try { @{ Case = $CaseName; Error = $_.Exception.Message; PreviousSnapshotId = $previousId } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidencePath ("refresh-error-{0}.json" -f ($CaseName -replace "[^A-Za-z0-9._-]", "_"))) -Encoding UTF8 } catch { }
         return [ordered]@{ Result = (New-Result $RunType $RunIndex $Scenario $CaseName "FAIL" "" 0 0 "" "" $previousId @() @() @() $_.Exception.Message $EvidencePath); Identity = $null }
     }
 }
@@ -251,67 +284,161 @@ function Add-ResultAndReturn {
     return $Outcome.Identity
 }
 
-$repo = Normalize-DirectoryPath $RepositoryRoot
-$output = Normalize-DirectoryPath $OutputDirectory
-$template = [System.IO.Path]::GetFullPath($WorkbookTemplate)
-if (-not (Test-Path -LiteralPath $repo -PathType Container)) { throw "RepositoryRoot does not exist." }
-if (-not (Test-Path -LiteralPath $template -PathType Leaf)) { throw "WorkbookTemplate does not exist." }
-Assert-NoReparsePoint $repo
-Assert-NoReparsePoint $template
-if ((Test-PathWithin $output $repo)) { throw "OutputDirectory must be outside the repository checkout." }
-Assert-NewPath $output "OutputDirectory"
-$outputParent = Split-Path -Parent $output
-Assert-NoReparsePoint $outputParent
-if (-not (Test-Path -LiteralPath $outputParent -PathType Container)) { New-Item -ItemType Directory -Path $outputParent | Out-Null }
+function Set-ConfigurationMutation {
+    param([object]$Book, [string]$CaseName)
+    $plants = Get-ListObject $Book "cfg_Plants"
+    $settings = Get-ListObject $Book "cfg_Settings"
+    switch ($CaseName) {
+        "missing-plant-table" { if ($null -eq $plants) { throw "cfg_Plants is already missing." }; $plants.Unlist(); return }
+        "duplicate-plant-key" {
+            $row = $plants.ListRows.Add(); $row.Range.Cells.Item(1, 1).NumberFormat = "@"; $row.Range.Cells.Item(1, 2).NumberFormat = "@"; $row.Range.Cells.Item(1, 1).Value2 = "A"; $row.Range.Cells.Item(1, 2).Value2 = "plant-a.xlsx"; return
+        }
+        "unexpected-plant-mapping" {
+            $plants.DataBodyRange.Cells.Item(1, 1).Value2 = "D"; $plants.DataBodyRange.Cells.Item(1, 2).Value2 = "plant-d.xlsx"; return
+        }
+        "missing-settings-key" {
+            for ($rowIndex = $settings.ListRows.Count; $rowIndex -ge 1; $rowIndex--) { if ([string]$settings.DataBodyRange.Cells.Item($rowIndex, 1).Value2 -eq "TargetScrap") { $settings.ListRows.Item($rowIndex).Delete(); return } }
+            throw "TargetScrap is already missing."
+        }
+        "duplicate-settings-key" {
+            $row = $settings.ListRows.Add(); $row.Range.Cells.Item(1, 1).NumberFormat = "@"; $row.Range.Cells.Item(1, 2).NumberFormat = "@"; $row.Range.Cells.Item(1, 1).Value2 = "SourceFolder"; $row.Range.Cells.Item(1, 2).Value2 = "duplicate"; return
+        }
+        "invalid-settings-value" {
+            for ($rowIndex = 1; $rowIndex -le $settings.ListRows.Count; $rowIndex++) { if ([string]$settings.DataBodyRange.Cells.Item($rowIndex, 1).Value2 -eq "SourceFolder") { $settings.DataBodyRange.Cells.Item($rowIndex, 2).NumberFormat = "@"; $settings.DataBodyRange.Cells.Item($rowIndex, 2).Value2 = ""; return } }
+            throw "SourceFolder is missing."
+        }
+        default { throw "Unknown configuration case $CaseName." }
+    }
+}
 
-$scenarioRoot = Join-Path $repo "scenarios"
-Assert-NoReparsePoint $scenarioRoot
-foreach ($fixture in Get-ChildItem -LiteralPath $scenarioRoot -Recurse -Force) { Assert-NoReparsePoint $fixture.FullName }
-$matrixPath = Join-Path $repo "tests\d3a_scenario_matrix.json"
-$oraclePath = Join-Path $repo "tests\d3a_native_kpi_oracle.json"
-$operatorCasesPath = Join-Path $repo "tests\d3a_operator_cases.json"
-foreach ($requiredPath in @($matrixPath, $oraclePath, $operatorCasesPath)) { Assert-NoReparsePoint $requiredPath }
-New-Item -ItemType Directory -Path $output | Out-Null
-$runRoot = Join-Path $output ("D3a-native-" + [DateTime]::UtcNow.ToString("yyyyMMddTHHmmssZ"))
-New-Item -ItemType Directory -Path $runRoot | Out-Null
-$matrix = Get-Content -LiteralPath $matrixPath -Raw -Encoding UTF8 | ConvertFrom-Json
-$kpiOracle = Get-Content -LiteralPath $oraclePath -Raw -Encoding UTF8 | ConvertFrom-Json
-$operatorCases = Get-Content -LiteralPath $operatorCasesPath -Raw -Encoding UTF8 | ConvertFrom-Json
-$manifest = Get-Content -LiteralPath (Join-Path $repo "power-query\manifest.json") -Raw -Encoding UTF8 | ConvertFrom-Json
-$mSourceHashes = [ordered]@{}
-foreach ($mSource in Get-ChildItem -LiteralPath (Join-Path $repo "power-query") -Filter "*.m" -File | Sort-Object Name) { $mSourceHashes[$mSource.Name] = (Get-FileHash -LiteralPath $mSource.FullName -Algorithm SHA256).Hash }
-$matrixByName = @{}
-foreach ($scenario in $matrix.scenarios) { $matrixByName[$scenario.scenario] = $scenario }
-$repoSha = (git -C $repo rev-parse HEAD 2>$null)
-$caseIndex = 0
-$excelVersion = "COM unavailable"
-$windowsVersion = [Environment]::OSVersion.VersionString
+function Assert-ConfigurationSnapshot {
+    param(
+        [object[]]$Records,
+        [object]$ExpectedCase,
+        [bool]$Date1904 = $false,
+        [datetimeoffset]$RefreshStartedUtc = [datetimeoffset]::MinValue,
+        [double]$FreshnessToleranceSeconds = 2
+    )
+    foreach ($record in $Records) {
+        $recordType = [string](Get-RecordValue $record "RecordType")
+        if (-not (@("STATUS", "FACT", "DIAGNOSTIC", "AGGREGATE") -contains $recordType.ToUpperInvariant())) { throw "Unknown RecordType '$recordType' in configuration snapshot." }
+    }
+    $statusRows = @($Records | Where-Object { [string]::Equals([string](Get-RecordValue $_ "RecordType"), "STATUS", [System.StringComparison]::OrdinalIgnoreCase) })
+    if ($statusRows.Count -ne 1 -or [string](Get-RecordValue $statusRows[0] "Status") -ne "INVALID") { throw "Configuration case did not produce exactly one INVALID STATUS." }
+    $identity = Get-SnapshotIdentity $Records
+    if ($RefreshStartedUtc -ne [datetimeoffset]::MinValue -and $identity.TimestampUtc -lt $RefreshStartedUtc.AddSeconds(-$FreshnessToleranceSeconds)) { throw "Configuration snapshot timestamp predates the refresh start beyond the allowed clock tolerance." }
+    $actualCodes = @(Get-CodeSet $Records "ERROR")
+    if (-not (Compare-StringSets $actualCodes @($ExpectedCase.expected_error_codes))) { throw "Configuration diagnostic code set mismatch." }
+    $facts = @($Records | Where-Object { [string]::Equals([string](Get-RecordValue $_ "RecordType"), "FACT", [System.StringComparison]::OrdinalIgnoreCase) })
+    $aggregates = @($Records | Where-Object { [string]::Equals([string](Get-RecordValue $_ "RecordType"), "AGGREGATE", [System.StringComparison]::OrdinalIgnoreCase) })
+    if ($facts.Count -ne 0 -or $aggregates.Count -ne 0) { throw "INVALID configuration snapshot contains facts or aggregates." }
+    foreach ($field in @("FileCount", "RowCount", "WeekCount", "DiagnosticCount", "ErrorCount", "WarningCount")) { [void](Assert-NonNegativeInteger (Get-RecordValue $statusRows[0] $field) "STATUS.$field") }
+    $diagnosticCount = @($Records | Where-Object { [string]::Equals([string](Get-RecordValue $_ "RecordType"), "DIAGNOSTIC", [System.StringComparison]::OrdinalIgnoreCase) }).Count
+    $errorCount = @($Records | Where-Object { [string]::Equals([string](Get-RecordValue $_ "RecordType"), "DIAGNOSTIC", [System.StringComparison]::OrdinalIgnoreCase) -and [string]::Equals([string](Get-RecordValue $_ "Severity"), "ERROR", [System.StringComparison]::OrdinalIgnoreCase) }).Count
+    $warningCount = @($Records | Where-Object { [string]::Equals([string](Get-RecordValue $_ "RecordType"), "DIAGNOSTIC", [System.StringComparison]::OrdinalIgnoreCase) -and [string]::Equals([string](Get-RecordValue $_ "Severity"), "WARNING", [System.StringComparison]::OrdinalIgnoreCase) }).Count
+    if ([int64](Get-RecordValue $statusRows[0] "RowCount") -ne 0 -or [int64](Get-RecordValue $statusRows[0] "DiagnosticCount") -ne $diagnosticCount -or [int64](Get-RecordValue $statusRows[0] "ErrorCount") -ne $errorCount -or [int64](Get-RecordValue $statusRows[0] "WarningCount") -ne $warningCount) { throw "Configuration STATUS counters do not match emitted records." }
+    return [ordered]@{ Status = "PASS"; ActualStatus = "INVALID"; FactRows = 0; AggregateRows = 0; SnapshotId = $identity.SnapshotId; EvaluationTimestampUtc = $identity.EvaluationTimestampUtc; ErrorCodes = $actualCodes; WarningCodes = @(); InfoCodes = @() }
+}
+
+$outputExisted = $false
+$output = $null
+try {
+    $repo = Normalize-DirectoryPath $RepositoryRoot
+    $output = Normalize-DirectoryPath $OutputDirectory
+    $template = [System.IO.Path]::GetFullPath($WorkbookTemplate)
+    if (-not (Test-Path -LiteralPath $repo -PathType Container)) { throw "RepositoryRoot does not exist." }
+    if (-not (Test-Path -LiteralPath $template -PathType Leaf)) { throw "WorkbookTemplate does not exist." }
+    Assert-NoReparsePoint $repo
+    Assert-NoReparsePoint $template
+    if ((Test-PathWithin $output $repo)) { throw "OutputDirectory must be outside the repository checkout." }
+    $outputExisted = Test-Path -LiteralPath $output
+    Assert-NewPath $output "OutputDirectory"
+    $outputParent = Split-Path -Parent $output
+    Assert-NoReparsePoint $outputParent
+    if (-not (Test-Path -LiteralPath $outputParent -PathType Container)) { New-Item -ItemType Directory -Path $outputParent | Out-Null }
+
+    $scenarioRoot = Join-Path $repo "scenarios"
+    Assert-NoReparsePoint $scenarioRoot
+    foreach ($fixture in Get-ChildItem -LiteralPath $scenarioRoot -Recurse -Force) { Assert-NoReparsePoint $fixture.FullName }
+    $matrixPath = Join-Path $repo "tests\d3a_scenario_matrix.json"
+    $oraclePath = Join-Path $repo "tests\d3a_native_kpi_oracle.json"
+    $operatorCasesPath = Join-Path $repo "tests\d3a_operator_cases.json"
+    $configurationCasesPath = Join-Path $repo "tests\d3a_configuration_cases.json"
+    foreach ($requiredPath in @($matrixPath, $oraclePath, $operatorCasesPath, $configurationCasesPath)) { Assert-NoReparsePoint $requiredPath }
+    New-Item -ItemType Directory -Path $output | Out-Null
+    $runRoot = Join-Path $output ("D3a-native-" + [DateTime]::UtcNow.ToString("yyyyMMddTHHmmssZ"))
+    New-Item -ItemType Directory -Path $runRoot | Out-Null
+    $matrix = Get-Content -LiteralPath $matrixPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $kpiOracle = Get-Content -LiteralPath $oraclePath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $operatorCases = Get-Content -LiteralPath $operatorCasesPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $configurationCases = Get-Content -LiteralPath $configurationCasesPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $manifest = Get-Content -LiteralPath (Join-Path $repo "power-query\manifest.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+    $mSourceHashes = [ordered]@{}
+    foreach ($mSource in Get-ChildItem -LiteralPath (Join-Path $repo "power-query") -Filter "*.m" -File | Sort-Object Name) { $mSourceHashes[$mSource.Name] = (Get-FileHash -LiteralPath $mSource.FullName -Algorithm SHA256).Hash }
+    $matrixByName = @{}
+    foreach ($scenario in $matrix.scenarios) { $matrixByName[$scenario.scenario] = $scenario }
+    $repoSha = (git -C $repo rev-parse HEAD 2>$null)
+    $caseIndex = 0
+    $excelVersion = "COM unavailable"
+    $windowsVersion = [Environment]::OSVersion.VersionString
+}
+catch {
+    # Preserve a machine-readable failure when safe to do so. Existing output
+    # directories are never modified because the harness refuses overwrites.
+    if (-not $outputExisted -and $null -ne $output -and (Test-Path -LiteralPath $output -PathType Container)) {
+        try {
+            @{ Tool = "run_d3a_native_validation.ps1"; NativeStatus = "FAIL"; Stage = "preflight"; Error = $_.Exception.Message } |
+                ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $output "d3a-native-preflight-error.json") -Encoding UTF8
+        } catch { }
+    }
+    throw
+}
+$results.Add((New-Result "preflight" 1 "" "repository-and-input-preflight" "PASS" "" 0 0 "" "" "" @() @() @() "Repository, template, scenario, manifest and output safety checks passed." $runRoot))
+$sequenceNames = @("S01-baseline", "S02-update", "S03-missing-expected-file", "S01-baseline-recovery")
 
 try {
     try { $excel = New-Object -ComObject Excel.Application; $excel.Visible = $false; $excel.DisplayAlerts = $false; $excelVersion = [string]$excel.Version }
     catch { $excel = $null }
 
     if ($null -eq $excel) {
+        $sequenceIndex = 0
+        foreach ($sequenceName in $sequenceNames) { $sequenceIndex++; Add-NotRunResult "sequence" $sequenceIndex $sequenceName ("sequence-{0:D2}" -f $sequenceIndex) "Microsoft 365 Excel Desktop COM is unavailable." }
         foreach ($scenario in $matrix.scenarios) { $caseIndex++; Add-NotRunResult "matrix" $caseIndex $scenario.scenario $scenario.scenario "Microsoft 365 Excel Desktop COM is unavailable." }
+        $configurationIndex = 0
+        foreach ($configurationCase in $configurationCases.cases) { $configurationIndex++; Add-NotRunResult "configuration" $configurationIndex $configurationCase.name $configurationCase.name "Microsoft 365 Excel Desktop COM is unavailable." }
     }
     else {
         # Required sequence: one workbook and one physical load across all four
         # transitions, including a real recovery after INVALID.
-        $sequenceRoot = Join-Path $runRoot "sequence"
-        New-Item -ItemType Directory -Path $sequenceRoot | Out-Null
-        $sequenceBookPath = Copy-WorkbookTemplate $template (Join-Path $sequenceRoot "ETLens_D3a_sequence.xlsx")
-        $sequenceBook = $excel.Workbooks.Open($sequenceBookPath)
+        $sequenceBook = $null
+        $sequenceIndex = 0
         try {
+            $sequenceRoot = Join-Path $runRoot "sequence"
+            New-Item -ItemType Directory -Path $sequenceRoot | Out-Null
+            $sequenceBookPath = Copy-WorkbookTemplate $template (Join-Path $sequenceRoot "ETLens_D3a_sequence.xlsx")
+            $sequenceBook = $excel.Workbooks.Open($sequenceBookPath)
             Assert-QueryFormulas $sequenceBook $manifest (Join-Path $repo "power-query")
             Assert-PhysicalLoadPlan $sequenceBook
-            $sequence = @("S01-baseline", "S02-update", "S03-missing-expected-file", "S01-baseline")
             $previous = $null; $sequenceIndex = 0
-            foreach ($scenarioName in $sequence) {
+            foreach ($scenarioName in $sequenceNames) {
                 $sequenceIndex++; $scenario = $matrixByName[$scenarioName]
-                $sourceDirectory = Copy-SafeScenarioSource (Join-Path (Join-Path $scenarioRoot $scenarioName) "data") (Join-Path $runRoot ("sequence\{0:D2}-{1}\source" -f $sequenceIndex, $scenarioName))
+                if ($scenarioName -eq "S01-baseline-recovery") { $scenario = $matrixByName["S01-baseline"] }
+                $sourceScenarioName = if ($scenarioName -eq "S01-baseline-recovery") { "S01-baseline" } else { $scenarioName }
+                $sourceDirectory = Copy-SafeScenarioSource (Join-Path (Join-Path $scenarioRoot $sourceScenarioName) "data") (Join-Path $runRoot ("sequence\{0:D2}-{1}\source" -f $sequenceIndex, $scenarioName))
                 $oracle = $kpiOracle.scenarios.$scenarioName
+                if ($scenarioName -eq "S01-baseline-recovery") { $oracle = $kpiOracle.scenarios."S01-baseline" }
                 $outcome = Invoke-RefreshCase $sequenceBook "sequence" $sequenceIndex $scenarioName ("sequence-{0:D2}" -f $sequenceIndex) $sourceDirectory $scenario $oracle $previous $RefreshObservationSeconds ([bool]$sequenceBook.Date1904) $runRoot
-                $previous = Add-ResultAndReturn $outcome
+                $newIdentity = Add-ResultAndReturn $outcome
+                if ($null -ne $newIdentity) { $previous = $newIdentity }
+            }
+        }
+        catch {
+            $sequenceError = $_.Exception.Message
+            for ($missingIndex = 1; $missingIndex -le $sequenceNames.Count; $missingIndex++) {
+                if (@($results | Where-Object { $_.RunType -eq "sequence" -and $_.RunIndex -eq $missingIndex }).Count -eq 0) {
+                    $missingScenario = $sequenceNames[$missingIndex - 1]
+                    $results.Add((New-Result "sequence" $missingIndex $missingScenario ("sequence-{0:D2}" -f $missingIndex) "FAIL" "" 0 0 "" "" "" @() @() @() $sequenceError $runRoot))
+                }
             }
         }
         finally { try { $sequenceBook.Close($false) } catch { }; Release-ComObject $sequenceBook }
@@ -336,6 +463,40 @@ try {
                 [void](Add-ResultAndReturn $outcome)
             }
             catch { $results.Add((New-Result "matrix" $caseIndex $scenarioName $scenarioName "FAIL" "" 0 0 "" "" "" @() @() @() $_.Exception.Message $caseRoot)) }
+            finally { if ($null -ne $book) { try { $book.Close($false) } catch { }; Release-ComObject $book } }
+        }
+
+        # Six configuration mutations run in isolated workbook copies and are
+        # included in overall status; none may be silently omitted.
+        $configurationIndex = 0
+        $configurationRoot = Join-Path $runRoot "configuration"
+        New-Item -ItemType Directory -Path $configurationRoot | Out-Null
+        foreach ($configurationCase in $configurationCases.cases) {
+            $configurationIndex++; $caseName = [string]$configurationCase.name
+            $caseRoot = Join-Path $configurationRoot ("{0:D2}-{1}" -f $configurationIndex, $caseName)
+            New-Item -ItemType Directory -Path $caseRoot | Out-Null
+            $book = $null
+            try {
+                $bookPath = Copy-WorkbookTemplate $template (Join-Path $caseRoot "ETLens_D3a_configuration.xlsx")
+                $book = $excel.Workbooks.Open($bookPath)
+                Assert-QueryFormulas $book $manifest (Join-Path $repo "power-query")
+                Assert-PhysicalLoadPlan $book
+                $sourceDirectory = Copy-SafeScenarioSource (Join-Path (Join-Path $scenarioRoot "S01-baseline") "data") (Join-Path $caseRoot "source")
+                Set-SourceFolder $book $sourceDirectory
+                Set-ConfigurationMutation $book $caseName
+                Set-ForegroundRefresh $book
+                $refreshStartedUtc = [datetimeoffset]::UtcNow
+                $book.RefreshAll()
+                Wait-ForRefreshObservation $book $RefreshObservationSeconds
+                $records = @(Read-SnapshotRecords $book)
+                Write-SnapshotEvidence $records $caseRoot $caseName
+                $check = Assert-ConfigurationSnapshot $records $configurationCase ([bool]$book.Date1904) $refreshStartedUtc
+                $results.Add((New-Result "configuration" $configurationIndex $caseName $caseName $check.Status $check.ActualStatus $check.FactRows $check.AggregateRows $check.SnapshotId $check.EvaluationTimestampUtc "" $check.ErrorCodes $check.WarningCodes $check.InfoCodes "" $caseRoot))
+            }
+            catch {
+                try { @{ Case = $caseName; Error = $_.Exception.Message } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $caseRoot "configuration-error.json") -Encoding UTF8 } catch { }
+                $results.Add((New-Result "configuration" $configurationIndex $caseName $caseName "FAIL" "" 0 0 "" "" "" @() @() @() $_.Exception.Message $caseRoot))
+            }
             finally { if ($null -ne $book) { try { $book.Close($false) } catch { }; Release-ComObject $book } }
         }
 

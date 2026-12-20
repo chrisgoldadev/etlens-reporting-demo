@@ -256,7 +256,9 @@ try {
         # Candidate Mashup connection: workbook data source, exact Location,
         # explicit SELECT and foreground refresh. Completion is not acceptance.
         $connectionString = 'OLEDB;Provider=Microsoft.Mashup.OleDb.1;Data Source=$Workbook$;Location=fact_Operations;Extended Properties=""'
-        $mashupConnection = $workbook.Connections.Add2("ETLens fact_Operations", "Connection to fact_Operations", $connectionString, "fact_Operations", 1, $true)
+        # Keep the physical load out of the workbook data model.  The operator
+        # harness validates one worksheet table/connection only.
+        $mashupConnection = $workbook.Connections.Add2("ETLens fact_Operations", "Connection to fact_Operations", $connectionString, "fact_Operations", 1, $false)
         $mashupConnection.OLEDBConnection.CommandText = 'SELECT * FROM [fact_Operations]'
         $mashupConnection.OLEDBConnection.BackgroundQuery = $false
         $loaded = $snapshot.ListObjects.Add(0, $mashupConnection, $true, 1, $snapshot.Range("A1"))

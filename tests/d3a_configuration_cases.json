@@ -23,7 +23,7 @@
       "name": "missing-settings-key",
       "change": "Remove TargetScrap from cfg_Settings.",
       "expected_status": "INVALID",
-      "expected_error_codes": ["MISSING_SETTINGS_KEY", "INVALID_SETTINGS_VALUE"]
+      "expected_error_codes": ["MISSING_SETTINGS_KEY"]
     },
     {
       "name": "duplicate-settings-key",

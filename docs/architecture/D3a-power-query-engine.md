@@ -9,7 +9,7 @@ D3a provides versioned Power Query M sources, a single tagged snapshot contract,
 ```text
 cfg_Settings  +  cfg_Plants
        |              |
-       +-------> stg_SourceFiles
+       +-------> fn_DiscoverExpectedFiles -> stg_SourceFiles
                         |
                  fn_ReadOperations
                         |
@@ -39,7 +39,7 @@ The technical workbook must contain these editable Excel Tables:
 
 `stg_SourceFiles` filters direct children by exact expected filename after case normalization. It preserves the actual filename as `SourceFile`, ignores `~$` locks and unrelated files without opening them, records informational diagnostics, and rejects missing or colliding expected names.
 
-`fn_ReadOperations` calls `Excel.Workbook` and selects `Kind = "Table"` and `Item = "Operations"` across all workbook sheets. It works when the table is on an inactive worksheet, including the D2 `B3:F7` fixture, and does not use a worksheet name or an A1 assumption. The table's declared range supplies the rows. Required columns may be reordered; extras are logged as `INFO_EXTRA_COLUMNS`.
+`fn_DiscoverExpectedFiles` is the shared case-normalizing/grouping function. Production passes the direct `Folder.Contents` table; the isolated native S27 query passes a synthetic table containing two case-colliding names. This proves `AMBIGUOUS_EXPECTED_FILE` without a secondary `MISSING_EXPECTED_FILE`. `fn_ReadOperations` calls `Excel.Workbook` and selects `Kind = "Table"` and `Item = "Operations"` across all workbook sheets. It works when the table is on an inactive worksheet, including the D2 `B3:F7` fixture, and does not use a worksheet name or an A1 assumption. The table's declared range supplies the rows. Required columns may be reordered; extras are logged as `INFO_EXTRA_COLUMNS`.
 
 Raw values are validated before normalization:
 
