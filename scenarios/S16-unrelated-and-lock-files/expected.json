@@ -1,0 +1,15 @@
+{
+  "description": "Valid baseline plus an unrelated file, a lock file, and a subfolder file that must not be discovered.",
+  "error_codes": [],
+  "info_codes": [
+    "INFO_LOCK_FILE",
+    "INFO_SUBFOLDER_IGNORED",
+    "INFO_UNRELATED_FILE"
+  ],
+  "latest": "2026-12-14",
+  "rows": 12,
+  "scenario": "S16-unrelated-and-lock-files",
+  "status": "VALID",
+  "warning_codes": [],
+  "weeks": 4
+}

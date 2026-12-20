@@ -1,0 +1,10 @@
+{
+  "description": "plant-c.xlsx is absent.",
+  "error_codes": [
+    "MISSING_EXPECTED_FILE"
+  ],
+  "info_codes": [],
+  "scenario": "S03-missing-expected-file",
+  "status": "INVALID",
+  "warning_codes": []
+}

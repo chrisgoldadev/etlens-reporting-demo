@@ -1,0 +1,30 @@
+{
+  "description": "Plant A has zero production and zero scrap while the organization still has a positive production denominator.",
+  "error_codes": [],
+  "info_codes": [],
+  "kpis": {
+    "organization": {
+      "attainment": "7690/12000",
+      "scrap_rate": "222/7690"
+    },
+    "plant": {
+      "A": {
+        "attainment": "0/4000",
+        "scrap_rate": "N/A"
+      },
+      "B": {
+        "attainment": "3810/4000",
+        "scrap_rate": "105/3810"
+      },
+      "C": {
+        "attainment": "3880/4000",
+        "scrap_rate": "117/3880"
+      }
+    }
+  },
+  "scenario": "S10A-zero-production-plant",
+  "status": "WARNING",
+  "warning_codes": [
+    "ZERO_PRODUCTION"
+  ]
+}

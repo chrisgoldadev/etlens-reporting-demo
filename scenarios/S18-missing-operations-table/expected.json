@@ -1,0 +1,10 @@
+{
+  "description": "plant-a.xlsx has the expected cells but no native Operations table.",
+  "error_codes": [
+    "MISSING_OPERATIONS_TABLE"
+  ],
+  "info_codes": [],
+  "scenario": "S18-missing-operations-table",
+  "status": "INVALID",
+  "warning_codes": []
+}

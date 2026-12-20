@@ -1,0 +1,471 @@
+[
+  {
+    "description": "The untouched four-week baseline with three expected files and four rows per plant.",
+    "error_codes": [],
+    "info_codes": [],
+    "latest": "2026-12-14",
+    "organization_totals": {
+      "2026-11-23": {
+        "good": 2730,
+        "planned": 3000,
+        "produced": 2820,
+        "scrap": 90
+      },
+      "2026-11-30": {
+        "good": 2825,
+        "planned": 3000,
+        "produced": 2910,
+        "scrap": 85
+      },
+      "2026-12-07": {
+        "good": 2800,
+        "planned": 3000,
+        "produced": 2880,
+        "scrap": 80
+      },
+      "2026-12-14": {
+        "good": 2930,
+        "planned": 3000,
+        "produced": 3000,
+        "scrap": 70
+      }
+    },
+    "rows": 12,
+    "scenario": "S01-baseline",
+    "status": "VALID",
+    "warning_codes": [],
+    "weeks": 4
+  },
+  {
+    "description": "The baseline with one appended 2026-12-21 row in each existing source table.",
+    "error_codes": [],
+    "info_codes": [],
+    "latest": "2026-12-21",
+    "organization_totals": {
+      "2026-11-23": {
+        "good": 2730,
+        "planned": 3000,
+        "produced": 2820,
+        "scrap": 90
+      },
+      "2026-11-30": {
+        "good": 2825,
+        "planned": 3000,
+        "produced": 2910,
+        "scrap": 85
+      },
+      "2026-12-07": {
+        "good": 2800,
+        "planned": 3000,
+        "produced": 2880,
+        "scrap": 80
+      },
+      "2026-12-14": {
+        "good": 2930,
+        "planned": 3000,
+        "produced": 3000,
+        "scrap": 70
+      },
+      "2026-12-21": {
+        "good": 2898,
+        "planned": 3000,
+        "produced": 2960,
+        "scrap": 62
+      }
+    },
+    "rows": 15,
+    "scenario": "S02-update",
+    "status": "VALID",
+    "warning_codes": [],
+    "weeks": 5
+  },
+  {
+    "description": "plant-c.xlsx is absent.",
+    "error_codes": [
+      "MISSING_EXPECTED_FILE"
+    ],
+    "info_codes": [],
+    "scenario": "S03-missing-expected-file",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "plant-a.xlsx repeats the 2026-12-14/A business key.",
+    "error_codes": [
+      "DUPLICATE_BUSINESS_KEY"
+    ],
+    "info_codes": [],
+    "scenario": "S04-duplicate-business-key",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "plant-b.xlsx has no ScrapUnits column.",
+    "error_codes": [
+      "MISSING_REQUIRED_COLUMN"
+    ],
+    "info_codes": [],
+    "scenario": "S05-missing-required-column",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "plant-a.xlsx stores PlannedUnits as text.",
+    "error_codes": [
+      "INVALID_TYPE"
+    ],
+    "info_codes": [],
+    "scenario": "S06-invalid-type",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "plant-a.xlsx contains a negative ProducedUnits value.",
+    "error_codes": [
+      "NEGATIVE_COUNT"
+    ],
+    "info_codes": [],
+    "scenario": "S07-negative-production",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "plant-a.xlsx contains ScrapUnits greater than ProducedUnits.",
+    "error_codes": [
+      "SCRAP_GREATER_THAN_PRODUCED"
+    ],
+    "info_codes": [],
+    "scenario": "S08-scrap-greater-produced",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "Plant A has a zero plan while the organization still has a positive plan denominator.",
+    "error_codes": [],
+    "info_codes": [],
+    "kpis": {
+      "organization": {
+        "attainment": "11610/8000",
+        "scrap_rate": "325/11610"
+      },
+      "plant": {
+        "A": {
+          "attainment": "N/A",
+          "scrap_rate": "103/3920"
+        },
+        "B": {
+          "attainment": "3810/4000",
+          "scrap_rate": "105/3810"
+        },
+        "C": {
+          "attainment": "3880/4000",
+          "scrap_rate": "117/3880"
+        }
+      }
+    },
+    "scenario": "S09A-zero-plan-plant",
+    "status": "WARNING",
+    "warning_codes": [
+      "ZERO_PLAN"
+    ]
+  },
+  {
+    "description": "Every plant has a zero plan; organization attainment is N/A while scrap rate remains calculable.",
+    "error_codes": [],
+    "info_codes": [],
+    "kpis": {
+      "organization": {
+        "attainment": "N/A",
+        "scrap_rate": "325/11610"
+      },
+      "plant": {
+        "A": {
+          "attainment": "N/A",
+          "scrap_rate": "103/3920"
+        },
+        "B": {
+          "attainment": "N/A",
+          "scrap_rate": "105/3810"
+        },
+        "C": {
+          "attainment": "N/A",
+          "scrap_rate": "117/3880"
+        }
+      }
+    },
+    "scenario": "S09B-zero-plan-organization",
+    "status": "WARNING",
+    "warning_codes": [
+      "ZERO_PLAN"
+    ]
+  },
+  {
+    "description": "Plant A has zero production and zero scrap while the organization still has a positive production denominator.",
+    "error_codes": [],
+    "info_codes": [],
+    "kpis": {
+      "organization": {
+        "attainment": "7690/12000",
+        "scrap_rate": "222/7690"
+      },
+      "plant": {
+        "A": {
+          "attainment": "0/4000",
+          "scrap_rate": "N/A"
+        },
+        "B": {
+          "attainment": "3810/4000",
+          "scrap_rate": "105/3810"
+        },
+        "C": {
+          "attainment": "3880/4000",
+          "scrap_rate": "117/3880"
+        }
+      }
+    },
+    "scenario": "S10A-zero-production-plant",
+    "status": "WARNING",
+    "warning_codes": [
+      "ZERO_PRODUCTION"
+    ]
+  },
+  {
+    "description": "Every plant has zero production and zero scrap; organization scrap rate is N/A while attainment remains calculable.",
+    "error_codes": [],
+    "info_codes": [],
+    "kpis": {
+      "organization": {
+        "attainment": "0/12000",
+        "scrap_rate": "N/A"
+      },
+      "plant": {
+        "A": {
+          "attainment": "0/4000",
+          "scrap_rate": "N/A"
+        },
+        "B": {
+          "attainment": "0/4000",
+          "scrap_rate": "N/A"
+        },
+        "C": {
+          "attainment": "0/4000",
+          "scrap_rate": "N/A"
+        }
+      }
+    },
+    "scenario": "S10B-zero-production-organization",
+    "status": "WARNING",
+    "warning_codes": [
+      "ZERO_PRODUCTION"
+    ]
+  },
+  {
+    "description": "All three rows for 2026-12-07 are removed while earlier and later weeks remain.",
+    "error_codes": [
+      "MISSING_INTERNAL_WEEK"
+    ],
+    "info_codes": [],
+    "scenario": "S11-missing-internal-week",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "plant-b.xlsx contains a known plant C row.",
+    "error_codes": [
+      "PLANT_FILENAME_MISMATCH"
+    ],
+    "info_codes": [],
+    "scenario": "S12-plant-filename-mismatch",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "plant-a.xlsx contains a Tuesday WeekStart.",
+    "error_codes": [
+      "NON_MONDAY_DATE"
+    ],
+    "info_codes": [],
+    "scenario": "S13-non-monday-date",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "An independent unequal-denominator fixture proving ratios of sums rather than plant-percentage averages.",
+    "error_codes": [],
+    "info_codes": [],
+    "latest": "2026-12-14",
+    "organization_totals": {
+      "2026-12-14": {
+        "attainment": "650/1100",
+        "good": 631,
+        "planned": 1100,
+        "produced": 650,
+        "scrap": 19,
+        "scrap_rate": "19/650"
+      }
+    },
+    "rows": 3,
+    "scenario": "S14-weighted-aggregation",
+    "status": "VALID",
+    "warning_codes": [],
+    "weeks": 1
+  },
+  {
+    "description": "plant-a.xlsx is intentionally not a ZIP/XLSX file; this is the documented corrupt-fixture exception.",
+    "error_codes": [
+      "CORRUPT_EXPECTED_WORKBOOK"
+    ],
+    "info_codes": [],
+    "scenario": "S15-corrupt-expected-xlsx",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "Valid baseline plus an unrelated file, a lock file, and a subfolder file that must not be discovered.",
+    "error_codes": [],
+    "info_codes": [
+      "INFO_LOCK_FILE",
+      "INFO_SUBFOLDER_IGNORED",
+      "INFO_UNRELATED_FILE"
+    ],
+    "latest": "2026-12-14",
+    "rows": 12,
+    "scenario": "S16-unrelated-and-lock-files",
+    "status": "VALID",
+    "warning_codes": [],
+    "weeks": 4
+  },
+  {
+    "description": "plant-a.xlsx contains a fractional ProducedUnits value.",
+    "error_codes": [
+      "FRACTIONAL_COUNT"
+    ],
+    "info_codes": [],
+    "scenario": "S17-fractional-production",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "plant-a.xlsx has the expected cells but no native Operations table.",
+    "error_codes": [
+      "MISSING_OPERATIONS_TABLE"
+    ],
+    "info_codes": [],
+    "scenario": "S18-missing-operations-table",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "Plant B is missing only the latest 2026-12-14 row while the other plants remain.",
+    "error_codes": [
+      "MISSING_PLANT_WEEK"
+    ],
+    "info_codes": [],
+    "scenario": "S19-missing-plant-week",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "plant-a.xlsx contains a null ProducedUnits cell.",
+    "error_codes": [
+      "NULL_VALUE"
+    ],
+    "info_codes": [],
+    "scenario": "S20-null-value",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "All expected Operations tables contain headers but no records.",
+    "error_codes": [
+      "EMPTY_DATASET"
+    ],
+    "info_codes": [],
+    "scenario": "S21-empty-dataset",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "The configured source directory is deliberately absent; no workbook is generated.",
+    "error_codes": [
+      "INVALID_FOLDER_CONFIGURATION"
+    ],
+    "info_codes": [],
+    "input_subdirectory": "configured-folder-does-not-exist",
+    "scenario": "S22-invalid-folder-configuration",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "plant-a.xlsx contains plant D, which is outside the configured A/B/C roster.",
+    "error_codes": [
+      "UNKNOWN_PLANT"
+    ],
+    "info_codes": [],
+    "scenario": "S23-unknown-plant",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "Required columns are reordered and a Notes column is added.",
+    "error_codes": [],
+    "info_codes": [
+      "INFO_EXTRA_COLUMNS"
+    ],
+    "latest": "2026-12-14",
+    "rows": 12,
+    "scenario": "S24-extra-and-reordered-columns",
+    "status": "VALID",
+    "warning_codes": [],
+    "weeks": 4
+  },
+  {
+    "description": "plant-a.xlsx stores a WeekStart value with a non-midnight time component.",
+    "error_codes": [
+      "DATE_HAS_TIME"
+    ],
+    "info_codes": [],
+    "scenario": "S25-weekstart-with-time",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "Expected source filenames use mixed casing and must still resolve case-insensitively.",
+    "error_codes": [],
+    "info_codes": [],
+    "latest": "2026-12-14",
+    "rows": 12,
+    "scenario": "S26-mixed-case-filenames",
+    "status": "VALID",
+    "warning_codes": [],
+    "weeks": 4
+  },
+  {
+    "candidate_filenames": [
+      "plant-a.xlsx",
+      "PLANT-A.XLSX",
+      "plant-b.xlsx",
+      "plant-c.xlsx"
+    ],
+    "description": "A Windows-portable filename-list fixture representing two source names that normalize to the same expected filename.",
+    "error_codes": [
+      "AMBIGUOUS_EXPECTED_FILE"
+    ],
+    "fixture_mode": "case_insensitive_names",
+    "info_codes": [],
+    "scenario": "S27-case-insensitive-duplicate",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "plant-a.xlsx stores the Operations table on an inactive worksheet beginning at B3 rather than A1.",
+    "error_codes": [],
+    "info_codes": [],
+    "latest": "2026-12-14",
+    "rows": 12,
+    "scenario": "S28-inactive-offset-operations",
+    "status": "VALID",
+    "warning_codes": [],
+    "weeks": 4
+  }
+]

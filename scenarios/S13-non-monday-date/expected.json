@@ -1,0 +1,10 @@
+{
+  "description": "plant-a.xlsx contains a Tuesday WeekStart.",
+  "error_codes": [
+    "NON_MONDAY_DATE"
+  ],
+  "info_codes": [],
+  "scenario": "S13-non-monday-date",
+  "status": "INVALID",
+  "warning_codes": []
+}

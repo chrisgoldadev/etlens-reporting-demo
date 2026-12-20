@@ -1,0 +1,11 @@
+{
+  "description": "plant-a.xlsx stores the Operations table on an inactive worksheet beginning at B3 rather than A1.",
+  "error_codes": [],
+  "info_codes": [],
+  "latest": "2026-12-14",
+  "rows": 12,
+  "scenario": "S28-inactive-offset-operations",
+  "status": "VALID",
+  "warning_codes": [],
+  "weeks": 4
+}

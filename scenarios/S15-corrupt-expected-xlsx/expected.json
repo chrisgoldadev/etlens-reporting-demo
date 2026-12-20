@@ -1,0 +1,10 @@
+{
+  "description": "plant-a.xlsx is intentionally not a ZIP/XLSX file; this is the documented corrupt-fixture exception.",
+  "error_codes": [
+    "CORRUPT_EXPECTED_WORKBOOK"
+  ],
+  "info_codes": [],
+  "scenario": "S15-corrupt-expected-xlsx",
+  "status": "INVALID",
+  "warning_codes": []
+}

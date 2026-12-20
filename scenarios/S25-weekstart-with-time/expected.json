@@ -1,0 +1,10 @@
+{
+  "description": "plant-a.xlsx stores a WeekStart value with a non-midnight time component.",
+  "error_codes": [
+    "DATE_HAS_TIME"
+  ],
+  "info_codes": [],
+  "scenario": "S25-weekstart-with-time",
+  "status": "INVALID",
+  "warning_codes": []
+}

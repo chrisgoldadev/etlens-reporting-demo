@@ -1,0 +1,10 @@
+{
+  "description": "plant-a.xlsx contains ScrapUnits greater than ProducedUnits.",
+  "error_codes": [
+    "SCRAP_GREATER_THAN_PRODUCED"
+  ],
+  "info_codes": [],
+  "scenario": "S08-scrap-greater-produced",
+  "status": "INVALID",
+  "warning_codes": []
+}

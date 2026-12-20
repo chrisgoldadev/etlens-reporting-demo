@@ -1,0 +1,10 @@
+{
+  "description": "plant-b.xlsx has no ScrapUnits column.",
+  "error_codes": [
+    "MISSING_REQUIRED_COLUMN"
+  ],
+  "info_codes": [],
+  "scenario": "S05-missing-required-column",
+  "status": "INVALID",
+  "warning_codes": []
+}

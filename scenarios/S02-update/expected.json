@@ -1,0 +1,43 @@
+{
+  "description": "The baseline with one appended 2026-12-21 row in each existing source table.",
+  "error_codes": [],
+  "info_codes": [],
+  "latest": "2026-12-21",
+  "organization_totals": {
+    "2026-11-23": {
+      "good": 2730,
+      "planned": 3000,
+      "produced": 2820,
+      "scrap": 90
+    },
+    "2026-11-30": {
+      "good": 2825,
+      "planned": 3000,
+      "produced": 2910,
+      "scrap": 85
+    },
+    "2026-12-07": {
+      "good": 2800,
+      "planned": 3000,
+      "produced": 2880,
+      "scrap": 80
+    },
+    "2026-12-14": {
+      "good": 2930,
+      "planned": 3000,
+      "produced": 3000,
+      "scrap": 70
+    },
+    "2026-12-21": {
+      "good": 2898,
+      "planned": 3000,
+      "produced": 2960,
+      "scrap": 62
+    }
+  },
+  "rows": 15,
+  "scenario": "S02-update",
+  "status": "VALID",
+  "warning_codes": [],
+  "weeks": 5
+}

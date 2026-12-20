@@ -1,0 +1,10 @@
+{
+  "description": "Plant B is missing only the latest 2026-12-14 row while the other plants remain.",
+  "error_codes": [
+    "MISSING_PLANT_WEEK"
+  ],
+  "info_codes": [],
+  "scenario": "S19-missing-plant-week",
+  "status": "INVALID",
+  "warning_codes": []
+}

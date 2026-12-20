@@ -1,0 +1,21 @@
+{
+  "description": "An independent unequal-denominator fixture proving ratios of sums rather than plant-percentage averages.",
+  "error_codes": [],
+  "info_codes": [],
+  "latest": "2026-12-14",
+  "organization_totals": {
+    "2026-12-14": {
+      "attainment": "650/1100",
+      "good": 631,
+      "planned": 1100,
+      "produced": 650,
+      "scrap": 19,
+      "scrap_rate": "19/650"
+    }
+  },
+  "rows": 3,
+  "scenario": "S14-weighted-aggregation",
+  "status": "VALID",
+  "warning_codes": [],
+  "weeks": 1
+}

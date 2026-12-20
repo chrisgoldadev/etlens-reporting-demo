@@ -1,0 +1,30 @@
+{
+  "description": "Every plant has a zero plan; organization attainment is N/A while scrap rate remains calculable.",
+  "error_codes": [],
+  "info_codes": [],
+  "kpis": {
+    "organization": {
+      "attainment": "N/A",
+      "scrap_rate": "325/11610"
+    },
+    "plant": {
+      "A": {
+        "attainment": "N/A",
+        "scrap_rate": "103/3920"
+      },
+      "B": {
+        "attainment": "N/A",
+        "scrap_rate": "105/3810"
+      },
+      "C": {
+        "attainment": "N/A",
+        "scrap_rate": "117/3880"
+      }
+    }
+  },
+  "scenario": "S09B-zero-plan-organization",
+  "status": "WARNING",
+  "warning_codes": [
+    "ZERO_PLAN"
+  ]
+}
