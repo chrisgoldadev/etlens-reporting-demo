@@ -233,6 +233,7 @@ function Invoke-RefreshCase {
     Set-ForegroundRefresh $Book
     $previousId = if ($null -eq $PreviousIdentity) { "" } else { $PreviousIdentity.SnapshotId }
     try {
+        if ($null -ne $PreviousIdentity) { Start-Sleep -Milliseconds 20 }
         $Book.RefreshAll()
         Wait-ForRefreshObservation $Book $ObservationSeconds
         $records = @(Read-SnapshotRecords $Book)
