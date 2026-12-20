@@ -6,7 +6,7 @@ The approved D1 requirements and architecture baseline are documented in [docs/r
 
 This repository will contain an independent ETLens demonstration of a reporting-automation workflow using synthetic Excel data, Power Query, and Excel. The project is being prepared separately from the main ETLens website repository.
 
-Synthetic source workbooks and isolated test scenarios are available for the D2 fixture stage. A working Excel report, Power Query implementation, and downloadable report artifacts have not yet been completed.
+Synthetic source workbooks, isolated test scenarios, and versioned D3a Power Query M sources are available. A working Excel report, native refresh validation, and downloadable report artifacts have not yet been completed.
 
 This project is not a client engagement and does not contain employer data or solutions.
 
@@ -17,6 +17,11 @@ This project is not a client engagement and does not contain employer data or so
 - [D2 isolated scenarios](scenarios/)
 - [D2 machine-readable expected results](tests/expected_results.json)
 - [D2 independent XLSX contract tests](tests/test_d2_fixtures.py)
+- [D3a Power Query architecture](docs/architecture/D3a-power-query-engine.md)
+- [D3a output contract](docs/architecture/D3a-output-contract.md)
+- [D3a Windows operator preparation guide](docs/architecture/D3a-operator-guide.md)
+- [D3a Power Query manifest](power-query/manifest.json)
+- [D3a scenario matrix](tests/d3a_scenario_matrix.json)
 
 ## Developer fixture workflow
 
@@ -32,4 +37,4 @@ python -m pytest -q
 
 The generator refuses to overwrite a non-empty directory unless `--force` is supplied explicitly. The repository `data/` baseline is never modified by tests; update and negative inputs are isolated below `scenarios/` and include restore instructions.
 
-This D2 stage does not contain a working report, `ETLens_Weekly_Reporting.xlsx`, native Power Query M, or a native Excel refresh. Microsoft 365 Excel Desktop validation remains a later operator gate.
+This project does not contain a working report or `ETLens_Weekly_Reporting.xlsx`. The D3a M sources are versioned implementation inputs, but native Excel Desktop loading, Refresh All, error recovery, and cache behavior remain unverified operator gates.

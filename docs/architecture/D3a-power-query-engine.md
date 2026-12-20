@@ -1,0 +1,90 @@
+# D3a Power Query engine
+
+Status: **D3a implementation package; native Excel execution is not run in this environment.**
+
+D3a provides versioned Power Query M sources, a single tagged snapshot contract, static dependency checks, and a Windows operator preparation script. It does not contain a dashboard or a final public workbook.
+
+## Dependency graph
+
+```text
+cfg_Settings  +  cfg_Plants
+       |              |
+       +-------> stg_SourceFiles
+                        |
+                 fn_ReadOperations
+                        |
+                 stg_Operations
+                        |
+                  dq_Validation
+                        |
+                 fact_Operations  (only physical load)
+                    /       \
+      agg_WeeklyPerformance  rpt_RefreshStatus
+```
+
+The exact file and dependency order is in [power-query/manifest.json](../../power-query/manifest.json). Query names are intentionally aligned with the D1 architecture.
+
+## Configuration
+
+The technical workbook must contain these editable Excel Tables:
+
+| Table | Columns | Default values |
+| --- | --- | --- |
+| `cfg_Settings` | `Setting` text, `Value` text | `SourceFolder` operator supplied; `TargetAttainment` `1`; `TargetScrap` `0.03`; `TimestampZone` `UTC` |
+| `cfg_Plants` | `Plant` text, `FileName` text | `A/plant-a.xlsx`, `B/plant-b.xlsx`, `C/plant-c.xlsx` |
+
+`SourceFolder` is supplied at operator time. No developer or machine-specific path is committed. Discovery is direct-level only through `Folder.Contents`; subfolders are not traversed.
+
+## Extraction and validation
+
+`stg_SourceFiles` filters direct children by exact expected filename after case normalization. It preserves the actual filename as `SourceFile`, ignores `~$` locks and unrelated files without opening them, records informational diagnostics, and rejects missing or colliding expected names.
+
+`fn_ReadOperations` calls `Excel.Workbook` and selects `Kind = "Table"` and `Item = "Operations"` across all workbook sheets. It works when the table is on an inactive worksheet, including the D2 `B3:F7` fixture, and does not use a worksheet name or an A1 assumption. The table's declared range supplies the rows. Required columns may be reordered; extras are logged as `INFO_EXTRA_COLUMNS`.
+
+Raw values are validated before normalization:
+
+- `WeekStart` must be a real Excel date or midnight datetime and a Monday.
+- `Plant` must be text `A`, `B`, or `C` and match the expected filename mapping.
+- Unit columns must be numeric, whole, non-negative, and non-null. No rounding conversion is performed before validation.
+- `ScrapUnits` must not exceed `ProducedUnits`.
+
+`Excel.Workbook(fileBinary, null, true)` is used so the native table supplies its column names and delayed type inference is available for validation. Text is never passed through `Date.From`, `Number.From`, or rounding before its type has been accepted. Configuration numeric values use an explicit `en-US` culture; source numeric cells must already be numeric Excel values, so locale-formatted text is rejected as `INVALID_TYPE` rather than guessed. `try` wraps workbook enumeration and row access; workbook/provider errors become `CORRUPT_EXPECTED_WORKBOOK` or a controlled diagnostic instead of an uncaught query failure. Excel error cells are treated as invalid values and retained in diagnostics when the provider exposes them.
+
+The stable diagnostic codes mirror the D2 oracle. Errors retain source filename, plant, week and row reference where available. Unrelated paths are never included in public diagnostics.
+
+## Authoritative snapshot and fail-closed behavior
+
+`fact_Operations` is the only query intended for a physical Excel load. Its tagged schema is:
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `RecordType` | text | `STATUS`, `FACT`, `DIAGNOSTIC`, or `AGGREGATE` |
+| `SnapshotId` | text | UTC evaluation identifier |
+| `EvaluationTimestampUtc` | datetimezone | completed evaluation timestamp |
+| `Status` | text | `VALID`, `WARNING`, or `INVALID` |
+| `Severity`, `Code`, `Message` | text | diagnostic/status fields |
+| `SourceFile`, `SourceRow`, `Plant`, `WeekStart` | lineage/date | source identity and row context |
+| `PlannedUnits`, `ProducedUnits`, `ScrapUnits`, `GoodUnits` | integer | validated fact values |
+| `MetricLevel`, `MetricScope` | text | `ROW`, `PLANT`, or `ORGANIZATION` context |
+| `PlannedTotal`, `ProducedTotal`, `ScrapTotal`, `GoodTotal` | integer | aggregate totals |
+| `Attainment`, `ScrapRate` | number nullable | ratios of sums; null means `N/A` in presentation |
+
+`VALID` publishes facts, aggregates, diagnostics, and status. `WARNING` publishes the same with a warning status. `INVALID` publishes status and diagnostics only; no fact or business aggregate rows are emitted. This prevents partial current values from being presented as valid.
+
+`agg_WeeklyPerformance` and `rpt_RefreshStatus` are connection-only filters over the same snapshot. They are not independent evaluations. The timestamp means the last completed evaluation, not proof that a latest refresh attempt succeeded. A cancelled refresh, engine failure, or crash can leave a cached snapshot; the operator must inspect status and timestamp after every refresh. Absolute stale-cache prevention is not claimed.
+
+## KPI semantics
+
+For every plant/week and organization/week:
+
+```text
+Attainment = SUM(ProducedUnits) / SUM(PlannedUnits)
+Scrap Rate  = SUM(ScrapUnits) / SUM(ProducedUnits)
+Good Units  = SUM(ProducedUnits) - SUM(ScrapUnits)
+```
+
+Ratios are not averaged and are not rounded before aggregation. A zero denominator is null in the snapshot and must be shown as `N/A` by a later presentation layer; other metrics remain available.
+
+## Execution boundary
+
+The current Cloud environment is Linux and has no Microsoft 365 Excel Desktop, native Power Query engine, or Windows COM surface. Therefore D3a provides source M and preparation tooling only. Native query evaluation, load verification, Refresh All, error recovery, and cache-failure behavior remain **NOT RUN** and require a separate operator run in D3c/D5.

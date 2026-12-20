@@ -1,0 +1,141 @@
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from test_d2_fixtures import EXPECTED_PATH, SCENARIOS_DIR, evaluate_folder
+
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+POWER_QUERY_DIR = REPOSITORY_ROOT / "power-query"
+MANIFEST_PATH = POWER_QUERY_DIR / "manifest.json"
+MATRIX_PATH = REPOSITORY_ROOT / "tests" / "d3a_scenario_matrix.json"
+KPI_PATH = REPOSITORY_ROOT / "tests" / "d3a_expected_kpis.json"
+OPERATOR_SCRIPT = REPOSITORY_ROOT / "scripts" / "build_technical_workbook.ps1"
+
+
+def load_manifest() -> dict[str, object]:
+    return json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+
+
+def test_manifest_has_a_topological_query_order_and_single_authoritative_load() -> None:
+    manifest = load_manifest()
+    entries = manifest["query_order"]
+    seen: set[str] = set()
+    for entry in entries:
+        assert (POWER_QUERY_DIR / entry["file"]).is_file()
+        assert set(entry["dependencies"]).issubset(seen)
+        seen.add(entry["name"])
+    assert manifest["authoritative_query"] == "fact_Operations"
+    assert [entry["name"] for entry in entries if entry["load"] == "authoritative-snapshot"] == ["fact_Operations"]
+    assert set(manifest["load_plan"]["connection_only"]) == seen - {"fact_Operations"}
+
+
+def test_m_sources_cover_contract_layers_and_diagnostics_without_local_paths() -> None:
+    source = "\n".join(path.read_text(encoding="utf-8") for path in sorted(POWER_QUERY_DIR.glob("*.m")))
+    for token in (
+        "Excel.CurrentWorkbook",
+        "Folder.Contents",
+        "Excel.Workbook",
+        "Kind",
+        "Operations",
+        "Table.FromRecords",
+        "RecordType",
+        "SnapshotId",
+        "EvaluationTimestampUtc",
+        "INVALID",
+        "ZERO_PLAN",
+        "ZERO_PRODUCTION",
+        "MISSING_EXPECTED_FILE",
+        "INVALID_FOLDER_CONFIGURATION",
+        "CORRUPT_EXPECTED_WORKBOOK",
+        "MISSING_OPERATIONS_TABLE",
+        "AMBIGUOUS_OPERATIONS_TABLE",
+        "MISSING_REQUIRED_COLUMN",
+        "NULL_VALUE",
+        "INVALID_TYPE",
+        "DATE_HAS_TIME",
+        "NON_MONDAY_DATE",
+        "NEGATIVE_COUNT",
+        "FRACTIONAL_COUNT",
+        "PLANT_FILENAME_MISMATCH",
+        "UNKNOWN_PLANT",
+        "EMPTY_DATASET",
+        "INFO_LOCK_FILE",
+        "INFO_UNRELATED_FILE",
+        "INFO_SUBFOLDER_IGNORED",
+        "INFO_EXTRA_COLUMNS",
+        "MISSING_INTERNAL_WEEK",
+        "MISSING_PLANT_WEEK",
+        "DUPLICATE_BUSINESS_KEY",
+        "SCRAP_GREATER_THAN_PRODUCED",
+        "AMBIGUOUS_EXPECTED_FILE",
+    ):
+        assert token in source, token
+    assert not re.search(r"(?:/workspace|/home/|/Users/|[A-Za-z]:\\)", source)
+
+
+def test_snapshot_contract_is_documented_and_fail_closed() -> None:
+    contract = (REPOSITORY_ROOT / "docs/architecture/D3a-output-contract.md").read_text(encoding="utf-8")
+    architecture = (REPOSITORY_ROOT / "docs/architecture/D3a-power-query-engine.md").read_text(encoding="utf-8")
+    for token in ("STATUS", "FACT", "DIAGNOSTIC", "AGGREGATE", "INVALID", "N/A", "last completed evaluation"):
+        assert token in contract
+    for token in ("Folder.Contents", "inactive worksheet", "B3", "case normalization", "not claim"):
+        assert token.lower() in architecture.lower()
+
+
+def test_native_scenario_matrix_covers_all_d2_scenarios_and_marks_native_not_run() -> None:
+    central = json.loads(EXPECTED_PATH.read_text(encoding="utf-8"))
+    matrix = json.loads(MATRIX_PATH.read_text(encoding="utf-8"))
+    assert len(central) == 30
+    assert {row["scenario"] for row in matrix["scenarios"]} == {row["scenario"] for row in central}
+    assert all(row["native_status"] == "NOT RUN" for row in matrix["scenarios"])
+    by_name = {row["scenario"]: row for row in matrix["scenarios"]}
+    for expected in central:
+        row = by_name[expected["scenario"]]
+        assert row["status"] == expected["status"]
+        assert row["error_codes"] == expected["error_codes"]
+        assert row["warning_codes"] == expected["warning_codes"]
+        assert row["info_codes"] == expected["info_codes"]
+        if expected["status"] == "INVALID":
+            assert row["expected_fact_rows"] == 0
+            assert row["expected_aggregate_rows"] == 0
+
+
+def test_weekly_zero_denominator_kpis_match_independent_expected_values() -> None:
+    expected = json.loads(KPI_PATH.read_text(encoding="utf-8"))
+    assert set(expected["scenarios"]) == {
+        "S09A-zero-plan-plant",
+        "S09B-zero-plan-organization",
+        "S10A-zero-production-plant",
+        "S10B-zero-production-organization",
+    }
+    for scenario, scenario_expectation in expected["scenarios"].items():
+        rows = evaluate_folder(SCENARIOS_DIR / scenario / "data")["rows"]
+        for week, scopes in scenario_expectation["weeks"].items():
+            week_rows = [row for row in rows if row["WeekStart"] == week]
+            for scope, values in scopes.items():
+                scoped_rows = week_rows if scope == "organization" else [row for row in week_rows if row["Plant"] == scope]
+                planned = sum(row["PlannedUnits"] for row in scoped_rows)
+                produced = sum(row["ProducedUnits"] for row in scoped_rows)
+                scrap = sum(row["ScrapUnits"] for row in scoped_rows)
+                actual = [
+                    planned,
+                    produced,
+                    scrap,
+                    produced - scrap,
+                    None if planned == 0 else f"{produced}/{planned}",
+                    None if produced == 0 else f"{scrap}/{produced}",
+                ]
+                assert actual == values, f"{scenario} {week} {scope}"
+
+
+def test_operator_script_is_explicit_and_does_not_use_destructive_process_controls() -> None:
+    script = OPERATOR_SCRIPT.read_text(encoding="utf-8")
+    for token in ("$OutputPath", "$SourceFolder", ".Queries.Add", "Queries.Item", "Get-FileHash", "-Force", "try", "finally", "Refresh All"):
+        assert token in script
+    lowered = script.lower()
+    for forbidden in ("taskkill", "stop-process", "set-executionpolicy -scope localmachine", "trustcenter"):
+        assert forbidden not in lowered
+    assert not re.search(r"(?:/workspace|/home/|/Users/|[A-Za-z]:\\)", script.replace("C:\\ETLens", ""))
