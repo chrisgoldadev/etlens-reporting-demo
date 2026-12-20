@@ -214,7 +214,10 @@ function Assert-Snapshot {
     if ($status -eq "INVALID" -and ($factCount -ne 0 -or $aggregateCount -ne 0)) { throw "INVALID snapshot contains FACT or AGGREGATE rows." }
     $statusRecord = $statusRows[0]
     foreach ($field in @("FileCount", "RowCount", "WeekCount", "DiagnosticCount", "ErrorCount", "WarningCount")) { [void](Assert-NonNegativeInteger (Get-RecordValue $statusRecord $field) "STATUS.$field") }
-    if (([int64](Get-RecordValue $statusRecord "RowCount")) -ne $factCount) { throw "STATUS.RowCount does not match FACT rows." }
+    # RowCount describes evaluated source rows.  VALID/WARNING publish those
+    # rows as FACT records; INVALID is fail-closed and may publish zero FACT
+    # records while retaining a non-zero evaluated-row count.
+    if ($status -ne "INVALID" -and ([int64](Get-RecordValue $statusRecord "RowCount")) -ne $factCount) { throw "STATUS.RowCount does not match published FACT rows for a non-INVALID snapshot." }
     $diagnosticCount = @($Records | Where-Object { [string]::Equals([string](Get-RecordValue $_ "RecordType"), "DIAGNOSTIC", [System.StringComparison]::OrdinalIgnoreCase) }).Count
     if (([int64](Get-RecordValue $statusRecord "DiagnosticCount")) -ne $diagnosticCount) { throw "STATUS.DiagnosticCount does not match DIAGNOSTIC rows." }
     $errorCount = @($Records | Where-Object { [string]::Equals([string](Get-RecordValue $_ "RecordType"), "DIAGNOSTIC", [System.StringComparison]::OrdinalIgnoreCase) -and [string]::Equals([string](Get-RecordValue $_ "Severity"), "ERROR", [System.StringComparison]::OrdinalIgnoreCase) }).Count

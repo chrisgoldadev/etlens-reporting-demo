@@ -2,7 +2,7 @@
 
 ## Snapshot identity
 
-`fact_Operations` is the authoritative physical load. Every row from one evaluation carries the same `SnapshotId`, `EvaluationTimestampUtc`, and `Status`. Both identity values are created once with `DateTimeZone.FixedUtcNow()`; `EvaluationTimestampUtc` is stable ISO-8601 UTC text and `SnapshotId` is its compact UTC identifier. They identify one completed evaluation, not a refresh attempt.
+`fact_Operations` is the authoritative physical load. Every row from one evaluation carries the same `SnapshotId`, `EvaluationTimestampUtc`, and `Status`. Both identity values are created once with `DateTimeZone.FixedUtcNow()`; `EvaluationTimestampUtc` is stable ISO-8601 UTC text and `SnapshotId` is its compact UTC identifier. They identify one completed evaluation, not a refresh attempt. `STATUS.RowCount` is the number of evaluated source rows; for `VALID`/`WARNING` it equals the published `FACT` count, while `INVALID` remains fail-closed and may publish zero `FACT` rows despite a non-zero evaluated-row count.
 
 ## Record types
 

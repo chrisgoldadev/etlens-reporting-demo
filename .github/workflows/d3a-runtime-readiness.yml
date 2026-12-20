@@ -1,0 +1,65 @@
+name: D3a runtime readiness
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-runtime-readiness:
+    name: Parse and run PowerShell readiness gates
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Parse every PowerShell source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @(Get-ChildItem -LiteralPath 'scripts' -Recurse -File | Where-Object { $_.Extension -in @('.ps1', '.psm1') })
+          if ($files.Count -eq 0) { throw 'No PowerShell files were found.' }
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $details = ($errors | ForEach-Object { $_.Message }) -join '; '
+              throw "PowerShell parse failed for $($file.FullName): $details"
+            }
+            Write-Host "Parsed $($file.FullName)"
+          }
+
+      - name: Run COM-free native validator
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $evidence = Join-Path $env:RUNNER_TEMP 'etlens-d3a-runtime'
+          New-Item -ItemType Directory -Path $evidence -Force | Out-Null
+          & pwsh -NoLogo -NoProfile -NonInteractive -File scripts/test_d3a_native_validation.ps1 `
+            -RepositoryRoot $pwd `
+            -OutputPath (Join-Path $evidence 'd3a-harness-contract-tests.json')
+          if ($LASTEXITCODE -ne 0) { throw "test_d3a_native_validation.ps1 exited with code $LASTEXITCODE." }
+
+      - name: Run minimal Windows preflight
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $evidence = Join-Path $env:RUNNER_TEMP 'etlens-d3a-preflight'
+          & pwsh -NoLogo -NoProfile -NonInteractive -File scripts/preflight_d3a_windows.ps1 `
+            -RepositoryRoot $pwd `
+            -OutputDirectory $evidence
+          if ($LASTEXITCODE -ne 0) { throw "preflight_d3a_windows.ps1 exited with code $LASTEXITCODE." }
+
+      - name: Upload readiness evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d3a-runtime-readiness-evidence
+          path: |
+            ${{ runner.temp }}/etlens-d3a-runtime
+            ${{ runner.temp }}/etlens-d3a-preflight
+          if-no-files-found: warn

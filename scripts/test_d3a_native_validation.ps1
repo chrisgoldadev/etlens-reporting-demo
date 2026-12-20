@@ -60,13 +60,26 @@ $cases.Add((Expect-Fail "missing-scenario-oracle" { Assert-Snapshot $good $matri
 $cases.Add((Expect-Fail "wrong-diagnostic-code" { $r = New-SnapshotRecords "S01-baseline"; $r += [pscustomobject]@{ RecordType = "DIAGNOSTIC"; Severity = "ERROR"; Code = "UNEXPECTED"; SnapshotId = "20261220T120000.000Z"; EvaluationTimestampUtc = "2026-12-20T12:00:00.000Z" }; Assert-Snapshot $r $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline" }))
 $cases.Add((Expect-Fail "wrong-count" { $r = New-SnapshotRecords "S01-baseline"; $r = @($r | Where-Object { $_.RecordType -ne "FACT" -or $_.Plant -ne "C" }); Assert-Snapshot $r $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline" }))
 $cases.Add((Expect-Fail "empty-snapshot-id" { $r = New-SnapshotRecords "S01-baseline"; ($r | Select-Object -First 1).SnapshotId = ""; Assert-Snapshot $r $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline" }))
-$cases.Add((Expect-Fail "unchanged-timestamp" { $r = New-SnapshotRecords "S01-baseline"; Assert-Snapshot $r $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline" ([pscustomobject]@{ SnapshotId = "different"; EvaluationTimestampUtc = "2026-12-20T12:00:00.000Z"; TimestampUtc = [datetimeoffset]"2026-12-20T12:00:00Z" })) }))
+$cases.Add((Expect-Fail "unchanged-timestamp" {
+    $r = New-SnapshotRecords "S01-baseline"
+    $previous = [pscustomobject]@{
+        SnapshotId = "different"
+        EvaluationTimestampUtc = "2026-12-20T12:00:00.000Z"
+        TimestampUtc = [datetimeoffset]"2026-12-20T12:00:00Z"
+    }
+    Assert-Snapshot $r $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline" $previous
+}))
 $cases.Add((Expect-Fail "non-finite-ratio" { $r = New-SnapshotRecords "S01-baseline"; ($r | Where-Object RecordType -eq "AGGREGATE" | Select-Object -First 1).Attainment = [double]::NaN; Assert-Snapshot $r $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline" }))
 $cases.Add((Expect-Fail "null-count" { $r = New-SnapshotRecords "S01-baseline"; ($r | Where-Object RecordType -eq "STATUS").FileCount = $null; Assert-Snapshot $r $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline" }))
 $cases.Add((Expect-Fail "fractional-count" { $r = New-SnapshotRecords "S01-baseline"; ($r | Where-Object RecordType -eq "STATUS").RowCount = 1.5; Assert-Snapshot $r $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline" }))
 $cases.Add((Expect-Fail "fractional-fact-units" { $r = New-SnapshotRecords "S01-baseline"; ($r | Where-Object RecordType -eq "FACT" | Select-Object -First 1).ProducedUnits = 950.5; Assert-Snapshot $r $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline" }))
 $cases.Add((Expect-Fail "source-row-lineage" { $r = New-SnapshotRecords "S01-baseline"; ($r | Where-Object RecordType -eq "FACT" | Select-Object -First 1) | Add-Member -NotePropertyName SourceRow -NotePropertyValue 0 -Force; Assert-Snapshot $r $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline" }))
 $cases.Add((Expect-Fail "unknown-record-type" { $r = New-SnapshotRecords "S01-baseline"; $r += [pscustomobject]@{ RecordType = "OTHER"; SnapshotId = "20261220T120000.000Z"; EvaluationTimestampUtc = "2026-12-20T12:00:00.000Z" }; Assert-Snapshot $r $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline" }))
+$invalidRowCount = New-SnapshotRecords "S04-duplicate-business-key"
+($invalidRowCount | Where-Object RecordType -eq "STATUS").RowCount = 12
+$invalidRowCountCheck = "PASS"
+try { Assert-Snapshot $invalidRowCount $matrixByName["S04-duplicate-business-key"] $null } catch { $invalidRowCountCheck = "FAIL" }
+$cases.Add([pscustomobject]@{ Case = "invalid-status-row-count-is-not-published-fact-count"; Status = $invalidRowCountCheck; Reason = "INVALID may report evaluated source rows while publishing zero FACT rows." })
 $zeroBased = [Array]::CreateInstance([object], @((1), (3)), @(0, 0))
 $zeroBased.SetValue("A", 0, 0); $zeroBased.SetValue("B", 0, 1); $zeroBased.SetValue("C", 0, 2)
 $oneBased = [Array]::CreateInstance([object], @((1), (3)), @(1, 1))

@@ -255,9 +255,9 @@ def test_native_oracle_values_are_independent_of_m_sources() -> None:
 def test_harness_contract_mutation_cases_are_explicit() -> None:
     script = (REPOSITORY_ROOT / "scripts" / "test_d3a_native_validation.ps1").read_text(encoding="utf-8")
     module = (REPOSITORY_ROOT / "scripts" / "D3aNativeValidation.psm1").read_text(encoding="utf-8")
-    for token in ("mutated-attainment", "null-versus-zero", "old-snapshot-id", "invalid-date", "missing-scenario-oracle", "wrong-diagnostic-code", "wrong-count", "empty-snapshot-id", "unchanged-timestamp", "non-finite-ratio", "null-count", "fractional-count", "fractional-fact-units", "source-row-lineage", "unknown-record-type", "com-array-lower-bounds", "Expect-Fail"):
+    for token in ("mutated-attainment", "null-versus-zero", "old-snapshot-id", "invalid-date", "missing-scenario-oracle", "wrong-diagnostic-code", "wrong-count", "empty-snapshot-id", "unchanged-timestamp", "non-finite-ratio", "null-count", "fractional-count", "fractional-fact-units", "source-row-lineage", "invalid-status-row-count-is-not-published-fact-count", "unknown-record-type", "com-array-lower-bounds", "Expect-Fail"):
         assert token in script
-    for token in ("GetLowerBound", "GetUpperBound", "Every snapshot record must have a non-empty identity", "parsable UTC timestamp", "Unknown RecordType", "Assert-NonNegativeInteger", "SourceRow lineage", "TimestampUtc"):
+    for token in ("GetLowerBound", "GetUpperBound", "Every snapshot record must have a non-empty identity", "parsable UTC timestamp", "Unknown RecordType", "Assert-NonNegativeInteger", "SourceRow lineage", "RowCount describes evaluated source rows", "TimestampUtc"):
         assert token in module
 
 
