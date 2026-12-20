@@ -1,0 +1,10 @@
+{
+  "description": "plant-a.xlsx contains a null ProducedUnits cell.",
+  "error_codes": [
+    "NULL_VALUE"
+  ],
+  "info_codes": [],
+  "scenario": "S20-null-value",
+  "status": "INVALID",
+  "warning_codes": []
+}

@@ -1,0 +1,10 @@
+{
+  "description": "plant-a.xlsx contains plant D, which is outside the configured A/B/C roster.",
+  "error_codes": [
+    "UNKNOWN_PLANT"
+  ],
+  "info_codes": [],
+  "scenario": "S23-unknown-plant",
+  "status": "INVALID",
+  "warning_codes": []
+}

@@ -1,0 +1,10 @@
+{
+  "description": "Every plant has zero production and zero scrap; organization scrap rate is N/A while attainment remains calculable.",
+  "error_codes": [],
+  "info_codes": [],
+  "scenario": "S10B-zero-production-organization",
+  "status": "WARNING",
+  "warning_codes": [
+    "ZERO_PRODUCTION"
+  ]
+}

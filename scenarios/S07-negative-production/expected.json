@@ -1,0 +1,10 @@
+{
+  "description": "plant-a.xlsx contains a negative ProducedUnits value.",
+  "error_codes": [
+    "NEGATIVE_COUNT"
+  ],
+  "info_codes": [],
+  "scenario": "S07-negative-production",
+  "status": "INVALID",
+  "warning_codes": []
+}

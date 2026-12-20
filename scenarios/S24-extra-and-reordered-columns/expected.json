@@ -1,0 +1,13 @@
+{
+  "description": "Required columns are reordered and a Notes column is added.",
+  "error_codes": [],
+  "info_codes": [
+    "INFO_EXTRA_COLUMNS"
+  ],
+  "latest": "2026-12-14",
+  "rows": 12,
+  "scenario": "S24-extra-and-reordered-columns",
+  "status": "VALID",
+  "warning_codes": [],
+  "weeks": 4
+}

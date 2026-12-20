@@ -1,0 +1,10 @@
+{
+  "description": "All expected Operations tables contain headers but no records.",
+  "error_codes": [
+    "EMPTY_DATASET"
+  ],
+  "info_codes": [],
+  "scenario": "S21-empty-dataset",
+  "status": "INVALID",
+  "warning_codes": []
+}

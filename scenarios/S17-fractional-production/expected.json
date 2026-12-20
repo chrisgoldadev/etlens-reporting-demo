@@ -1,0 +1,10 @@
+{
+  "description": "plant-a.xlsx contains a fractional ProducedUnits value.",
+  "error_codes": [
+    "FRACTIONAL_COUNT"
+  ],
+  "info_codes": [],
+  "scenario": "S17-fractional-production",
+  "status": "INVALID",
+  "warning_codes": []
+}

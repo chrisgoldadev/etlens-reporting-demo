@@ -1,0 +1,10 @@
+{
+  "description": "Plant A has a zero plan while the organization still has a positive plan denominator.",
+  "error_codes": [],
+  "info_codes": [],
+  "scenario": "S09A-zero-plan-plant",
+  "status": "WARNING",
+  "warning_codes": [
+    "ZERO_PLAN"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "description": "Plant A has zero production and zero scrap while the organization still has a positive production denominator.",
+  "error_codes": [],
+  "info_codes": [],
+  "scenario": "S10A-zero-production-plant",
+  "status": "WARNING",
+  "warning_codes": [
+    "ZERO_PRODUCTION"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "description": "The configured source directory is deliberately absent; no workbook is generated.",
+  "error_codes": [
+    "INVALID_FOLDER_CONFIGURATION"
+  ],
+  "info_codes": [],
+  "input_subdirectory": "configured-folder-does-not-exist",
+  "scenario": "S22-invalid-folder-configuration",
+  "status": "INVALID",
+  "warning_codes": []
+}

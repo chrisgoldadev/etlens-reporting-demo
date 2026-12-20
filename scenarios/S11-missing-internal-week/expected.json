@@ -1,0 +1,10 @@
+{
+  "description": "All three rows for 2026-12-07 are removed while earlier and later weeks remain.",
+  "error_codes": [
+    "MISSING_INTERNAL_WEEK"
+  ],
+  "info_codes": [],
+  "scenario": "S11-missing-internal-week",
+  "status": "INVALID",
+  "warning_codes": []
+}

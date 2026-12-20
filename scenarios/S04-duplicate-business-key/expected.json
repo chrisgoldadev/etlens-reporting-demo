@@ -1,0 +1,10 @@
+{
+  "description": "plant-a.xlsx repeats the 2026-12-14/A business key.",
+  "error_codes": [
+    "DUPLICATE_BUSINESS_KEY"
+  ],
+  "info_codes": [],
+  "scenario": "S04-duplicate-business-key",
+  "status": "INVALID",
+  "warning_codes": []
+}

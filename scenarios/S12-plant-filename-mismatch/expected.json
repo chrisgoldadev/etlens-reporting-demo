@@ -1,0 +1,10 @@
+{
+  "description": "plant-b.xlsx contains a known plant C row.",
+  "error_codes": [
+    "PLANT_FILENAME_MISMATCH"
+  ],
+  "info_codes": [],
+  "scenario": "S12-plant-filename-mismatch",
+  "status": "INVALID",
+  "warning_codes": []
+}

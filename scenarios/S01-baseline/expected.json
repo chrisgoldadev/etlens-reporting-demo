@@ -1,0 +1,37 @@
+{
+  "description": "The untouched four-week baseline with three expected files and four rows per plant.",
+  "error_codes": [],
+  "info_codes": [],
+  "latest": "2026-12-14",
+  "organization_totals": {
+    "2026-11-23": {
+      "good": 2730,
+      "planned": 3000,
+      "produced": 2820,
+      "scrap": 90
+    },
+    "2026-11-30": {
+      "good": 2825,
+      "planned": 3000,
+      "produced": 2910,
+      "scrap": 85
+    },
+    "2026-12-07": {
+      "good": 2800,
+      "planned": 3000,
+      "produced": 2880,
+      "scrap": 80
+    },
+    "2026-12-14": {
+      "good": 2930,
+      "planned": 3000,
+      "produced": 3000,
+      "scrap": 70
+    }
+  },
+  "rows": 12,
+  "scenario": "S01-baseline",
+  "status": "VALID",
+  "warning_codes": [],
+  "weeks": 4
+}

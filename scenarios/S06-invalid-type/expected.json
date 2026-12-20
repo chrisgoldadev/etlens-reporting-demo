@@ -1,0 +1,10 @@
+{
+  "description": "plant-a.xlsx stores PlannedUnits as text.",
+  "error_codes": [
+    "INVALID_TYPE"
+  ],
+  "info_codes": [],
+  "scenario": "S06-invalid-type",
+  "status": "INVALID",
+  "warning_codes": []
+}
