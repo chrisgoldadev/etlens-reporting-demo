@@ -2,6 +2,26 @@
   "description": "Plant A has a zero plan while the organization still has a positive plan denominator.",
   "error_codes": [],
   "info_codes": [],
+  "kpis": {
+    "organization": {
+      "attainment": "11610/8000",
+      "scrap_rate": "325/11610"
+    },
+    "plant": {
+      "A": {
+        "attainment": "N/A",
+        "scrap_rate": "103/3920"
+      },
+      "B": {
+        "attainment": "3810/4000",
+        "scrap_rate": "105/3810"
+      },
+      "C": {
+        "attainment": "3880/4000",
+        "scrap_rate": "117/3880"
+      }
+    }
+  },
   "scenario": "S09A-zero-plan-plant",
   "status": "WARNING",
   "warning_codes": [

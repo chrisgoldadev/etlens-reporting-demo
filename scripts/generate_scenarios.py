@@ -9,6 +9,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from openpyxl import load_workbook
+from openpyxl.worksheet.table import Table, TableStyleInfo
+
 from generate_sources import (
     BASELINE_ROWS,
     EXPECTED_PLANTS,
@@ -41,6 +44,42 @@ def clone_files(files: ScenarioFiles) -> ScenarioFiles:
 
 def rows_for(rows: tuple[tuple[str, str, int, int, int], ...], plant: str) -> list[dict[str, object]]:
     return rows_for_plant(rows, plant)
+
+
+ZERO_DENOMINATOR_KPIS: dict[str, dict[str, object]] = {
+    "S09A": {
+        "plant": {
+            "A": {"attainment": "N/A", "scrap_rate": "103/3920"},
+            "B": {"attainment": "3810/4000", "scrap_rate": "105/3810"},
+            "C": {"attainment": "3880/4000", "scrap_rate": "117/3880"},
+        },
+        "organization": {"attainment": "11610/8000", "scrap_rate": "325/11610"},
+    },
+    "S09B": {
+        "plant": {
+            "A": {"attainment": "N/A", "scrap_rate": "103/3920"},
+            "B": {"attainment": "N/A", "scrap_rate": "105/3810"},
+            "C": {"attainment": "N/A", "scrap_rate": "117/3880"},
+        },
+        "organization": {"attainment": "N/A", "scrap_rate": "325/11610"},
+    },
+    "S10A": {
+        "plant": {
+            "A": {"attainment": "0/4000", "scrap_rate": "N/A"},
+            "B": {"attainment": "3810/4000", "scrap_rate": "105/3810"},
+            "C": {"attainment": "3880/4000", "scrap_rate": "117/3880"},
+        },
+        "organization": {"attainment": "7690/12000", "scrap_rate": "222/7690"},
+    },
+    "S10B": {
+        "plant": {
+            "A": {"attainment": "0/4000", "scrap_rate": "N/A"},
+            "B": {"attainment": "0/4000", "scrap_rate": "N/A"},
+            "C": {"attainment": "0/4000", "scrap_rate": "N/A"},
+        },
+        "organization": {"attainment": "0/12000", "scrap_rate": "N/A"},
+    },
+}
 
 
 def create_scenarios() -> list[dict[str, object]]:
@@ -100,26 +139,26 @@ def create_scenarios() -> list[dict[str, object]]:
     files = baseline_files()
     for row in files["A"]["rows"]:
         row["PlannedUnits"] = 0
-    add("S09A-zero-plan-plant", "Plant A has a zero plan while the organization still has a positive plan denominator.", {"status": "WARNING", "error_codes": [], "warning_codes": ["ZERO_PLAN"], "info_codes": []}, files)
+    add("S09A-zero-plan-plant", "Plant A has a zero plan while the organization still has a positive plan denominator.", {"status": "WARNING", "error_codes": [], "warning_codes": ["ZERO_PLAN"], "info_codes": [], "kpis": ZERO_DENOMINATOR_KPIS["S09A"]}, files)
 
     files = baseline_files()
     for config in files.values():
         for row in config["rows"]:
             row["PlannedUnits"] = 0
-    add("S09B-zero-plan-organization", "Every plant has a zero plan; organization attainment is N/A while scrap rate remains calculable.", {"status": "WARNING", "error_codes": [], "warning_codes": ["ZERO_PLAN"], "info_codes": []}, files)
+    add("S09B-zero-plan-organization", "Every plant has a zero plan; organization attainment is N/A while scrap rate remains calculable.", {"status": "WARNING", "error_codes": [], "warning_codes": ["ZERO_PLAN"], "info_codes": [], "kpis": ZERO_DENOMINATOR_KPIS["S09B"]}, files)
 
     files = baseline_files()
     for row in files["A"]["rows"]:
         row["ProducedUnits"] = 0
         row["ScrapUnits"] = 0
-    add("S10A-zero-production-plant", "Plant A has zero production and zero scrap while the organization still has a positive production denominator.", {"status": "WARNING", "error_codes": [], "warning_codes": ["ZERO_PRODUCTION"], "info_codes": []}, files)
+    add("S10A-zero-production-plant", "Plant A has zero production and zero scrap while the organization still has a positive production denominator.", {"status": "WARNING", "error_codes": [], "warning_codes": ["ZERO_PRODUCTION"], "info_codes": [], "kpis": ZERO_DENOMINATOR_KPIS["S10A"]}, files)
 
     files = baseline_files()
     for config in files.values():
         for row in config["rows"]:
             row["ProducedUnits"] = 0
             row["ScrapUnits"] = 0
-    add("S10B-zero-production-organization", "Every plant has zero production and zero scrap; organization scrap rate is N/A while attainment remains calculable.", {"status": "WARNING", "error_codes": [], "warning_codes": ["ZERO_PRODUCTION"], "info_codes": []}, files)
+    add("S10B-zero-production-organization", "Every plant has zero production and zero scrap; organization scrap rate is N/A while attainment remains calculable.", {"status": "WARNING", "error_codes": [], "warning_codes": ["ZERO_PRODUCTION"], "info_codes": [], "kpis": ZERO_DENOMINATOR_KPIS["S10B"]}, files)
 
     files = {
         plant: {"headers": list(REQUIRED_HEADERS), "rows": [row for row in rows_for(BASELINE_ROWS, plant) if row["WeekStart"] != "2026-12-07"], "table": True}
@@ -197,6 +236,72 @@ def create_scenarios() -> list[dict[str, object]]:
     files = baseline_files(); files["A"]["rows"][0]["WeekStart"] = datetime(2026, 11, 23, 9, 30)
     add("S25-weekstart-with-time", "plant-a.xlsx stores a WeekStart value with a non-midnight time component.", {"status": "INVALID", "error_codes": ["DATE_HAS_TIME"], "warning_codes": [], "info_codes": []}, files)
 
+    def mixed_case_names(path: Path) -> None:
+        names = {"A": "PLANT-A.XLSX", "B": "Plant-B.xlsx", "C": "plant-C.XLSX"}
+        for plant, name in names.items():
+            (path / "data" / f"plant-{plant.lower()}.xlsx").rename(path / "data" / name)
+
+    add(
+        "S26-mixed-case-filenames",
+        "Expected source filenames use mixed casing and must still resolve case-insensitively.",
+        {"status": "VALID", "error_codes": [], "warning_codes": [], "info_codes": [], "rows": 12, "weeks": 4, "latest": "2026-12-14"},
+        baseline_files(),
+        mixed_case_names,
+    )
+
+    add(
+        "S27-case-insensitive-duplicate",
+        "A Windows-portable filename-list fixture representing two source names that normalize to the same expected filename.",
+        {
+            "status": "INVALID",
+            "error_codes": ["AMBIGUOUS_EXPECTED_FILE"],
+            "warning_codes": [],
+            "info_codes": [],
+            "fixture_mode": "case_insensitive_names",
+            "candidate_filenames": ["plant-a.xlsx", "PLANT-A.XLSX", "plant-b.xlsx", "plant-c.xlsx"],
+        },
+        None,
+    )
+
+    def inactive_offset_operations(path: Path) -> None:
+        workbook_path = path / "data" / "plant-a.xlsx"
+        workbook = load_workbook(workbook_path, data_only=False, read_only=False)
+        try:
+            source = workbook.active
+            values = [[cell.value for cell in row] for row in source.iter_rows(min_row=1, max_row=5, min_col=1, max_col=5)]
+            formats = [[cell.number_format for cell in row] for row in source.iter_rows(min_row=1, max_row=5, min_col=1, max_col=5)]
+            for table_name in list(source.tables):
+                del source.tables[table_name]
+            source.title = "Summary"
+            source.delete_rows(1, source.max_row)
+            source["A1"] = "Active summary sheet"
+            operations = workbook.create_sheet("Operations")
+            for row_number, row in enumerate(values, start=3):
+                for column_number, value in enumerate(row, start=2):
+                    cell = operations.cell(row=row_number, column=column_number, value=value)
+                    cell.number_format = formats[row_number - 3][column_number - 2]
+            table = Table(displayName="Operations", ref="B3:F7")
+            table.tableStyleInfo = TableStyleInfo(
+                name="TableStyleMedium4",
+                showFirstColumn=False,
+                showLastColumn=False,
+                showRowStripes=True,
+                showColumnStripes=False,
+            )
+            operations.add_table(table)
+            workbook.active = 0
+            workbook.save(workbook_path)
+        finally:
+            workbook.close()
+
+    add(
+        "S28-inactive-offset-operations",
+        "plant-a.xlsx stores the Operations table on an inactive worksheet beginning at B3 rather than A1.",
+        {"status": "VALID", "error_codes": [], "warning_codes": [], "info_codes": [], "rows": 12, "weeks": 4, "latest": "2026-12-14"},
+        baseline_files(),
+        inactive_offset_operations,
+    )
+
     return scenarios
 
 
@@ -236,13 +341,17 @@ def write_scenario(root: Path, scenario: dict[str, object]) -> dict[str, object]
         readme += "\nThe corrupt `plant-a.xlsx` bytes are intentional and are the only non-XLSX fixture in D2; they exercise the expected-workbook corruption diagnostic.\n"
     if name == "S22-invalid-folder-configuration":
         readme += "\nThis scenario intentionally has no `data/` folder. The expected input path is `configured-folder-does-not-exist`, which must fail closed as an invalid configuration.\n"
+    if name == "S27-case-insensitive-duplicate":
+        readme += "\nThis scenario is represented as a filename list instead of colliding files on disk. The test passes both names to the discovery normalizer so it remains runnable on Windows, where those paths cannot coexist.\n"
+    if name == "S28-inactive-offset-operations":
+        readme += "\nThe first workbook's `Operations` table is on an inactive worksheet and begins at B3. Discovery must search all worksheets and honor the table reference rather than assuming A1.\n"
     (directory / "README.md").write_text(readme, encoding="utf-8")
     return expected
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("scenarios"))
+    parser.add_argument("--output-dir", type=Path, required=True, help="Explicit directory to receive the isolated scenario fixtures")
     parser.add_argument("--force", action="store_true", help="Allow generation when the scenario directory is non-empty")
     return parser.parse_args()
 
@@ -257,12 +366,9 @@ def main() -> None:
     (root / "README.md").write_text(
         "# D2 scenario fixtures\n\n"
         "Each scenario is isolated in its own folder and contains a README, machine-readable `expected.json`, and, where applicable, a `data/` source set.\n\n"
-        "Use the scenario `data/` directory as a temporary configured source folder. The repository `data/` baseline is never modified by scenario tests. S01 is the baseline; S02 is the five-week append update; S03-S25 cover the approved negative, warning, and robustness cases. S15 is intentionally corrupt and is documented as an exception.\n",
+        "Use the scenario `data/` directory as a temporary configured source folder. The repository `data/` baseline is never modified by scenario tests. S01 is the baseline; S02 is the five-week append update; S03-S28 cover the approved negative, warning, and robustness cases. S15 is intentionally corrupt and is documented as an exception.\n",
         encoding="utf-8",
     )
-    tests_dir = Path("tests")
-    tests_dir.mkdir(exist_ok=True)
-    (tests_dir / "expected_results.json").write_text(json.dumps(expected, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"Generated {len(expected)} isolated D2 scenarios in {root}")
 
 

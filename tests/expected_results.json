@@ -143,6 +143,26 @@
     "description": "Plant A has a zero plan while the organization still has a positive plan denominator.",
     "error_codes": [],
     "info_codes": [],
+    "kpis": {
+      "organization": {
+        "attainment": "11610/8000",
+        "scrap_rate": "325/11610"
+      },
+      "plant": {
+        "A": {
+          "attainment": "N/A",
+          "scrap_rate": "103/3920"
+        },
+        "B": {
+          "attainment": "3810/4000",
+          "scrap_rate": "105/3810"
+        },
+        "C": {
+          "attainment": "3880/4000",
+          "scrap_rate": "117/3880"
+        }
+      }
+    },
     "scenario": "S09A-zero-plan-plant",
     "status": "WARNING",
     "warning_codes": [
@@ -153,6 +173,26 @@
     "description": "Every plant has a zero plan; organization attainment is N/A while scrap rate remains calculable.",
     "error_codes": [],
     "info_codes": [],
+    "kpis": {
+      "organization": {
+        "attainment": "N/A",
+        "scrap_rate": "325/11610"
+      },
+      "plant": {
+        "A": {
+          "attainment": "N/A",
+          "scrap_rate": "103/3920"
+        },
+        "B": {
+          "attainment": "N/A",
+          "scrap_rate": "105/3810"
+        },
+        "C": {
+          "attainment": "N/A",
+          "scrap_rate": "117/3880"
+        }
+      }
+    },
     "scenario": "S09B-zero-plan-organization",
     "status": "WARNING",
     "warning_codes": [
@@ -163,6 +203,26 @@
     "description": "Plant A has zero production and zero scrap while the organization still has a positive production denominator.",
     "error_codes": [],
     "info_codes": [],
+    "kpis": {
+      "organization": {
+        "attainment": "7690/12000",
+        "scrap_rate": "222/7690"
+      },
+      "plant": {
+        "A": {
+          "attainment": "0/4000",
+          "scrap_rate": "N/A"
+        },
+        "B": {
+          "attainment": "3810/4000",
+          "scrap_rate": "105/3810"
+        },
+        "C": {
+          "attainment": "3880/4000",
+          "scrap_rate": "117/3880"
+        }
+      }
+    },
     "scenario": "S10A-zero-production-plant",
     "status": "WARNING",
     "warning_codes": [
@@ -173,6 +233,26 @@
     "description": "Every plant has zero production and zero scrap; organization scrap rate is N/A while attainment remains calculable.",
     "error_codes": [],
     "info_codes": [],
+    "kpis": {
+      "organization": {
+        "attainment": "0/12000",
+        "scrap_rate": "N/A"
+      },
+      "plant": {
+        "A": {
+          "attainment": "0/4000",
+          "scrap_rate": "N/A"
+        },
+        "B": {
+          "attainment": "0/4000",
+          "scrap_rate": "N/A"
+        },
+        "C": {
+          "attainment": "0/4000",
+          "scrap_rate": "N/A"
+        }
+      }
+    },
     "scenario": "S10B-zero-production-organization",
     "status": "WARNING",
     "warning_codes": [
@@ -348,5 +428,44 @@
     "scenario": "S25-weekstart-with-time",
     "status": "INVALID",
     "warning_codes": []
+  },
+  {
+    "description": "Expected source filenames use mixed casing and must still resolve case-insensitively.",
+    "error_codes": [],
+    "info_codes": [],
+    "latest": "2026-12-14",
+    "rows": 12,
+    "scenario": "S26-mixed-case-filenames",
+    "status": "VALID",
+    "warning_codes": [],
+    "weeks": 4
+  },
+  {
+    "candidate_filenames": [
+      "plant-a.xlsx",
+      "PLANT-A.XLSX",
+      "plant-b.xlsx",
+      "plant-c.xlsx"
+    ],
+    "description": "A Windows-portable filename-list fixture representing two source names that normalize to the same expected filename.",
+    "error_codes": [
+      "AMBIGUOUS_EXPECTED_FILE"
+    ],
+    "fixture_mode": "case_insensitive_names",
+    "info_codes": [],
+    "scenario": "S27-case-insensitive-duplicate",
+    "status": "INVALID",
+    "warning_codes": []
+  },
+  {
+    "description": "plant-a.xlsx stores the Operations table on an inactive worksheet beginning at B3 rather than A1.",
+    "error_codes": [],
+    "info_codes": [],
+    "latest": "2026-12-14",
+    "rows": 12,
+    "scenario": "S28-inactive-offset-operations",
+    "status": "VALID",
+    "warning_codes": [],
+    "weeks": 4
   }
 ]

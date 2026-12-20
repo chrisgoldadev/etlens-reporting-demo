@@ -29,6 +29,21 @@ def load_expected() -> list[dict[str, object]]:
     return json.loads(EXPECTED_PATH.read_text(encoding="utf-8"))
 
 
+def discover_expected_names(names: list[str]) -> tuple[dict[str, str], set[str]]:
+    expected_by_normalized = {filename.casefold(): plant for plant, filename in EXPECTED_FILENAMES.items()}
+    matches: dict[str, str] = {}
+    duplicates: set[str] = set()
+    for name in names:
+        normalized = name.casefold()
+        if normalized not in expected_by_normalized:
+            continue
+        if normalized in matches:
+            duplicates.add(normalized)
+        else:
+            matches[normalized] = name
+    return {expected_by_normalized[key]: name for key, name in matches.items()}, duplicates
+
+
 def _normalize_week(value: object) -> tuple[str | None, str | None]:
     if value is None:
         return None, "NULL_VALUE"
@@ -61,17 +76,17 @@ def _read_operations(path: Path) -> tuple[list[dict[str, object]], set[str], boo
     except (BadZipFile, InvalidFileException, OSError):
         return [], {"CORRUPT_EXPECTED_WORKBOOK"}, False, set()
     try:
-        worksheet = workbook.active
-        if "Operations" not in worksheet.tables:
+        table_matches = [(worksheet, worksheet.tables["Operations"]) for worksheet in workbook.worksheets if "Operations" in worksheet.tables]
+        if not table_matches:
             return [], {"MISSING_OPERATIONS_TABLE"}, False, set()
-        table = worksheet.tables["Operations"]
+        if len(table_matches) > 1:
+            return [], {"AMBIGUOUS_OPERATIONS_TABLE"}, False, set()
+        worksheet, table = table_matches[0]
         min_col, min_row, max_col, max_row = range_boundaries(table.ref)
         table_rows = list(worksheet.iter_rows(min_row=min_row, max_row=max_row, min_col=min_col, max_col=max_col))
         if not table_rows:
             return [], {"EMPTY_DATASET"}, False, set()
         headers = [cell.value for cell in table_rows[0]]
-        if min_row != 1 or min_col != 1 or max_col != len(headers) or max_row != len(table_rows):
-            return [], {"TABLE_RANGE_MISMATCH"}, False, set()
         missing = set(REQUIRED_HEADERS) - set(headers)
         if missing:
             return [], {"MISSING_REQUIRED_COLUMN"}, False, set()
@@ -110,20 +125,23 @@ def evaluate_folder(folder: Path) -> dict[str, object]:
     root_files = [path for path in folder.iterdir() if path.is_file()]
     if any(path.is_dir() for path in folder.iterdir()):
         info_codes.add("INFO_SUBFOLDER_IGNORED")
+    discovered, ambiguous = discover_expected_names([path.name for path in root_files if not path.name.startswith("~$")])
     for path in root_files:
         if path.name.startswith("~$"):
             info_codes.add("INFO_LOCK_FILE")
-        elif path.name not in EXPECTED_FILENAMES.values():
+        elif path.name.casefold() not in {filename.casefold() for filename in EXPECTED_FILENAMES.values()}:
             info_codes.add("INFO_UNRELATED_FILE")
 
-    present_names = {path.name for path in root_files if path.suffix.lower() == ".xlsx" and not path.name.startswith("~$")}
-    missing = set(EXPECTED_FILENAMES.values()) - present_names
+    if ambiguous:
+        return {"status": "INVALID", "error_codes": ["AMBIGUOUS_EXPECTED_FILE"], "warning_codes": [], "info_codes": sorted(info_codes), "rows": []}
+    missing = set(EXPECTED_FILENAMES) - set(discovered)
     if missing:
         return {"status": "INVALID", "error_codes": ["MISSING_EXPECTED_FILE"], "warning_codes": [], "info_codes": sorted(info_codes), "rows": []}
 
     all_rows: list[dict[str, object]] = []
     errors: set[str] = set()
-    for plant, filename in EXPECTED_FILENAMES.items():
+    for plant in EXPECTED_FILENAMES:
+        filename = discovered[plant]
         rows, file_errors, has_table, file_info_codes = _read_operations(folder / filename)
         errors.update(file_errors)
         info_codes.update(file_info_codes)
@@ -190,6 +208,28 @@ def organization_totals(rows: list[dict[str, object]]) -> dict[str, dict[str, in
     return totals
 
 
+def _ratio_or_na(numerator: int, denominator: int) -> str:
+    return "N/A" if denominator == 0 else f"{numerator}/{denominator}"
+
+
+def kpi_values(rows: list[dict[str, object]]) -> dict[str, object]:
+    by_plant: dict[str, list[dict[str, object]]] = {plant: [] for plant in EXPECTED_PLANTS}
+    for row in rows:
+        if row["Plant"] in by_plant:
+            by_plant[row["Plant"]].append(row)
+
+    def metrics(plant_rows: list[dict[str, object]]) -> dict[str, str]:
+        planned = sum(int(row["PlannedUnits"]) for row in plant_rows)
+        produced = sum(int(row["ProducedUnits"]) for row in plant_rows)
+        scrap = sum(int(row["ScrapUnits"]) for row in plant_rows)
+        return {"attainment": _ratio_or_na(produced, planned), "scrap_rate": _ratio_or_na(scrap, produced)}
+
+    return {
+        "plant": {plant: metrics(plant_rows) for plant, plant_rows in sorted(by_plant.items())},
+        "organization": metrics(rows),
+    }
+
+
 def file_hashes(directory: Path) -> dict[str, str]:
     return {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(directory.glob("*.xlsx"))}
 
@@ -240,10 +280,21 @@ def test_baseline_and_update_oracles_match_independent_expected_results() -> Non
 def test_all_scenarios_match_machine_readable_status_and_diagnostics() -> None:
     for expected in load_expected():
         scenario_dir = SCENARIOS_DIR / expected["scenario"]
-        input_dir = scenario_dir / expected.get("input_subdirectory", "data")
-        actual = evaluate_folder(input_dir)
+        if expected.get("fixture_mode") == "case_insensitive_names":
+            discovered, ambiguous = discover_expected_names(expected["candidate_filenames"])
+            actual = {
+                "status": "INVALID" if ambiguous else "VALID",
+                "error_codes": ["AMBIGUOUS_EXPECTED_FILE"] if ambiguous else [],
+                "warning_codes": [],
+                "info_codes": [],
+            }
+        else:
+            input_dir = scenario_dir / expected.get("input_subdirectory", "data")
+            actual = evaluate_folder(input_dir)
         for key in ("status", "error_codes", "warning_codes", "info_codes"):
             assert actual[key] == expected[key], f"{expected['scenario']} {key}"
+        if expected.get("fixture_mode") == "case_insensitive_names":
+            continue
         if "rows" in expected:
             assert len(actual["rows"]) == expected["rows"]
             assert actual["weeks"] == expected["weeks"]
@@ -264,26 +315,24 @@ def test_weighted_aggregation_uses_ratios_of_sums() -> None:
     assert Fraction(19, 650) != (Fraction(10, 100) + Fraction(9, 450) + Fraction(0, 100)) / 3
 
 
-def test_zero_denominator_warning_scope_is_not_global() -> None:
-    def plant_totals(scenario: str, plant: str) -> tuple[int, int, int]:
-        rows = [row for row in evaluate_folder(SCENARIOS_DIR / scenario / "data")["rows"] if row["Plant"] == plant]
-        return sum(row["PlannedUnits"] for row in rows), sum(row["ProducedUnits"] for row in rows), sum(row["ScrapUnits"] for row in rows)
+def test_zero_denominator_kpis_match_independent_expected_values() -> None:
+    expected_by_name = {item["scenario"]: item for item in load_expected()}
+    for scenario in ("S09A-zero-plan-plant", "S09B-zero-plan-organization", "S10A-zero-production-plant", "S10B-zero-production-organization"):
+        actual = evaluate_folder(SCENARIOS_DIR / scenario / "data")
+        assert actual["status"] == "WARNING"
+        assert kpi_values(actual["rows"]) == expected_by_name[scenario]["kpis"]
 
-    plan_a, produced_a, scrap_a = plant_totals("S09A-zero-plan-plant", "A")
-    assert plan_a == 0 and produced_a > 0 and scrap_a >= 0
-    org_s09 = organization_totals(evaluate_folder(SCENARIOS_DIR / "S09A-zero-plan-plant" / "data")["rows"])["2026-11-23"]
-    assert org_s09["planned"] > 0
+    s09a = kpi_values(evaluate_folder(SCENARIOS_DIR / "S09A-zero-plan-plant" / "data")["rows"])
+    assert s09a["plant"]["A"]["attainment"] == "N/A"
+    assert s09a["plant"]["A"]["scrap_rate"] != "N/A"
+    assert s09a["organization"]["attainment"] != "N/A"
+    assert s09a["organization"]["scrap_rate"] != "N/A"
 
-    plan_org = organization_totals(evaluate_folder(SCENARIOS_DIR / "S09B-zero-plan-organization" / "data")["rows"])["2026-11-23"]
-    assert plan_org["planned"] == 0 and plan_org["produced"] > 0
-
-    _, produced_a, scrap_a = plant_totals("S10A-zero-production-plant", "A")
-    assert produced_a == 0 and scrap_a == 0
-    org_s10 = organization_totals(evaluate_folder(SCENARIOS_DIR / "S10A-zero-production-plant" / "data")["rows"])["2026-11-23"]
-    assert org_s10["produced"] > 0
-
-    org_s10b = organization_totals(evaluate_folder(SCENARIOS_DIR / "S10B-zero-production-organization" / "data")["rows"])["2026-11-23"]
-    assert org_s10b["produced"] == 0 and org_s10b["planned"] > 0 and org_s10b["scrap"] == 0
+    s10a = kpi_values(evaluate_folder(SCENARIOS_DIR / "S10A-zero-production-plant" / "data")["rows"])
+    assert s10a["plant"]["A"]["attainment"] != "N/A"
+    assert s10a["plant"]["A"]["scrap_rate"] == "N/A"
+    assert s10a["organization"]["attainment"] != "N/A"
+    assert s10a["organization"]["scrap_rate"] != "N/A"
 
 
 def test_generator_matches_repository_baseline_and_refuses_implicit_overwrite() -> None:
@@ -323,6 +372,51 @@ def test_generator_matches_repository_baseline_and_refuses_implicit_overwrite() 
         )
         assert result.returncode != 0
         assert marker.read_text(encoding="utf-8") == "user data"
+
+
+def test_scenario_generator_isolated_from_repository_and_requires_output_dir() -> None:
+    before_status = subprocess.run(["git", "status", "--porcelain"], cwd=REPOSITORY_ROOT, check=True, text=True, capture_output=True).stdout
+    before_oracle = EXPECTED_PATH.read_bytes()
+    missing_output_dir = subprocess.run(
+        [sys.executable, "scripts/generate_scenarios.py"],
+        cwd=REPOSITORY_ROOT,
+        text=True,
+        capture_output=True,
+    )
+    assert missing_output_dir.returncode != 0
+    with TemporaryDirectory() as temporary:
+        output = Path(temporary) / "scenarios"
+        subprocess.run(
+            [sys.executable, "scripts/generate_scenarios.py", "--output-dir", str(output)],
+            cwd=REPOSITORY_ROOT,
+            check=True,
+        )
+        assert (output / "S28-inactive-offset-operations" / "data" / "plant-a.xlsx").is_file()
+    after_status = subprocess.run(["git", "status", "--porcelain"], cwd=REPOSITORY_ROOT, check=True, text=True, capture_output=True).stdout
+    assert after_status == before_status
+    assert EXPECTED_PATH.read_bytes() == before_oracle
+
+
+def test_case_insensitive_discovery_and_windows_portable_duplicate_model() -> None:
+    mixed = evaluate_folder(SCENARIOS_DIR / "S26-mixed-case-filenames" / "data")
+    assert mixed["status"] == "VALID"
+    assert mixed["rows"] and len(mixed["rows"]) == 12
+    names = ["plant-a.xlsx", "PLANT-A.XLSX", "plant-b.xlsx", "plant-c.xlsx"]
+    discovered, duplicates = discover_expected_names(names)
+    assert discovered["A"] == "plant-a.xlsx"
+    assert "plant-a.xlsx" in duplicates
+
+
+def test_operations_table_discovery_ignores_active_sheet_and_a1_assumptions() -> None:
+    path = SCENARIOS_DIR / "S28-inactive-offset-operations" / "data" / "plant-a.xlsx"
+    workbook = load_workbook(path, data_only=False, read_only=False)
+    try:
+        assert workbook.active.title == "Summary"
+        assert workbook["Operations"].tables["Operations"].ref == "B3:F7"
+    finally:
+        workbook.close()
+    actual = evaluate_folder(path.parent)
+    assert actual["status"] == "VALID"
 
 
 def test_scenario_evaluation_does_not_modify_baseline() -> None:
@@ -371,3 +465,11 @@ def test_scenario_metadata_and_readmes_are_present() -> None:
     for name in expected:
         assert (SCENARIOS_DIR / name / "README.md").is_file()
         assert (SCENARIOS_DIR / name / "expected.json").is_file()
+
+
+def test_each_expected_json_matches_the_central_oracle() -> None:
+    central = {item["scenario"]: item for item in load_expected()}
+    scenario_files = {path.parent.name: path for path in SCENARIOS_DIR.glob("*/expected.json")}
+    assert set(scenario_files) == set(central)
+    for scenario, path in scenario_files.items():
+        assert json.loads(path.read_text(encoding="utf-8")) == central[scenario]

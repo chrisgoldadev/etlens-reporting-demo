@@ -1,0 +1,17 @@
+{
+  "candidate_filenames": [
+    "plant-a.xlsx",
+    "PLANT-A.XLSX",
+    "plant-b.xlsx",
+    "plant-c.xlsx"
+  ],
+  "description": "A Windows-portable filename-list fixture representing two source names that normalize to the same expected filename.",
+  "error_codes": [
+    "AMBIGUOUS_EXPECTED_FILE"
+  ],
+  "fixture_mode": "case_insensitive_names",
+  "info_codes": [],
+  "scenario": "S27-case-insensitive-duplicate",
+  "status": "INVALID",
+  "warning_codes": []
+}

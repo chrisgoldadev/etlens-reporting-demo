@@ -6,7 +6,7 @@ The approved D1 requirements and architecture baseline are documented in [docs/r
 
 This repository will contain an independent ETLens demonstration of a reporting-automation workflow using synthetic Excel data, Power Query, and Excel. The project is being prepared separately from the main ETLens website repository.
 
-No demo implementation, files, or downloadable artifacts are available yet. Demonstration files and additional documentation will be added here in later, separately approved stages.
+Synthetic source workbooks and isolated test scenarios are available for the D2 fixture stage. A working Excel report, Power Query implementation, and downloadable report artifacts have not yet been completed.
 
 This project is not a client engagement and does not contain employer data or solutions.
 

@@ -1,0 +1,11 @@
+{
+  "description": "Expected source filenames use mixed casing and must still resolve case-insensitively.",
+  "error_codes": [],
+  "info_codes": [],
+  "latest": "2026-12-14",
+  "rows": 12,
+  "scenario": "S26-mixed-case-filenames",
+  "status": "VALID",
+  "warning_codes": [],
+  "weeks": 4
+}
