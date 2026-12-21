@@ -380,7 +380,9 @@ try {
     Set-Formula $weekly.Range("AA5") '=VSTACK("Latest available week",A5#)'
     $weekly.Columns.Item(27).Hidden = $true
     Set-WorkbookName $workbook "WeekOptions" '=Weekly!$AA$5#'
-    Set-WorkbookName $workbook "SelectedWeek" '=IF(Dashboard!$B$7="Latest available week",IFERROR(MAX(FILTER(Weekly!$A$5#,Weekly!$A$5#<>"")),""),IFERROR(Dashboard!$B$7,""))'
+    Set-Formula $weekly.Range("AB5") '=IF(Dashboard!$B$7="Latest available week",IFERROR(MAX(FILTER(Weekly!$A$5#,Weekly!$A$5#<>"")),""),IFERROR(Dashboard!$B$7,""))'
+    $weekly.Columns.Item("AB").Hidden = $true
+    Set-WorkbookName $workbook "SelectedWeek" '=Weekly!$AB$5'
 
     # Quality is sourced from the STATUS and DIAGNOSTIC rows in the same table.
     $quality.Range("A1:F200").Font.Name = "Aptos"
