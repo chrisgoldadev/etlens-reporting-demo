@@ -123,14 +123,16 @@ let
                                                         SerialDate = if SerialDateTry[HasError] then null else SerialDateTry[Value],
                                                         SerialCode =
                                                             if not IsNumber then TypedCode
-                                                            else if SerialTry[HasError] or not Finite or FractionTry[HasError] or not InRange or ReservedSerial or SerialDateTry[HasError] then "INVALID_TYPE"
+                                                            else if SerialTry[HasError] or not Finite or FractionTry[HasError] or not InRange or ReservedSerial then "INVALID_TYPE"
                                                             else if Fractional then "DATE_HAS_TIME"
+                                                            else if SerialDateTry[HasError] then "INVALID_TYPE"
                                                             else if Date.DayOfWeek(SerialDate, Day.Monday) <> 0 then "NON_MONDAY_DATE"
                                                             else null,
                                                         SerialMessage =
                                                             if not IsNumber then TypedMessage
-                                                            else if SerialTry[HasError] or not Finite or FractionTry[HasError] or not InRange or ReservedSerial or SerialDateTry[HasError] then columnName & " has a non-finite, unsupported or out-of-range Excel " & SupportedExcelDateSystem & " serial (observed type number)."
+                                                            else if SerialTry[HasError] or not Finite or FractionTry[HasError] or not InRange or ReservedSerial then columnName & " has a non-finite, unsupported or out-of-range Excel " & SupportedExcelDateSystem & " serial (observed type number)."
                                                             else if Fractional then columnName & " has a fractional Excel " & SupportedExcelDateSystem & " serial date (observed type number)."
+                                                            else if SerialDateTry[HasError] then columnName & " could not be normalized as an Excel " & SupportedExcelDateSystem & " serial date (observed type number)."
                                                             else if SerialCode = "NON_MONDAY_DATE" then columnName & " is not a Monday after Excel " & SupportedExcelDateSystem & " serial normalization (observed type number)."
                                                             else null,
                                                         Normalized = if IsNumber then SerialDate else TypedDate,

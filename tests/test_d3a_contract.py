@@ -326,6 +326,18 @@ def test_cr_d3_06_date_representation_contract_is_explicit_and_fail_closed() -> 
     assert baseline["raw_value"] == 46349
     assert baseline["expected_date"] == "2026-11-23"
     assert baseline["expected_code"] is None
+    fractional = next(case for case in cases["cases"] if case["name"] == "fractional-serial")
+    assert fractional["assertion_type"] == "executable"
+    assert fractional["expected_code"] == "DATE_HAS_TIME"
+    source_1904 = next(case for case in cases["cases"] if case["name"] == "excel-1904-numeric-serial")
+    assert source_1904["assertion_type"] == "unsupported-input-contract"
+    assert source_1904["contract_status"] == "UNSUPPORTED_SOURCE_DATE_SYSTEM"
+    assert source_1904["executable"] is False
+    assert "expected_code" not in source_1904
+    serial_code = reader[reader.index("SerialCode ="):reader.index("SerialMessage =")]
+    assert serial_code.index('else if Fractional then "DATE_HAS_TIME"') < serial_code.index('else if SerialDateTry[HasError] then "INVALID_TYPE"')
+    serial_message = reader[reader.index("SerialMessage ="):reader.index("Normalized =")]
+    assert serial_message.index("else if Fractional then") < serial_message.index("else if SerialDateTry[HasError] then")
     for token in ("SupportedExcelDateSystem", "Excel1900Origin", "MinimumExcelSerial", "MaximumExcelSerial", "Date.AddDays", "DATE_HAS_TIME", "NON_MONDAY_DATE", "ReservedSerial", "FiniteTry", "Number.Abs", "RowErrorMessages", "observed type", "List.Zip"):
         assert token in reader
     assert "Date1904" not in reader

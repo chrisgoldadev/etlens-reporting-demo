@@ -63,7 +63,7 @@ The provider may return an Excel `WeekStart` cell as a numeric serial when `Exce
      -OutputDirectory "C:\ETLens\evidence\native-date-validation"
    ```
 
-5. To investigate a 1904 source, work on a copied source workbook and record its actual date system. Do not use the report workbook's `Date1904` property as a proxy. Numeric 1904 serials are outside the supported numeric contract because the provider does not expose source epoch metadata; use typed dates or record the case as unsupported/NOT RUN rather than applying a silent 1462-day shift.
+5. To investigate a 1904 source, work on a copied source workbook and record its actual date system. Do not use the report workbook's `Date1904` property as a proxy. Numeric 1904 serials are outside the supported numeric contract because the provider does not expose source epoch metadata; use typed dates or record the case as unsupported/NOT RUN rather than applying a silent 1462-day shift. The 1904 matrix row is explicitly an unsupported input-contract case, not an executable diagnostic assertion: the production reader cannot detect or automatically reject it. This remains an unresolved release-readiness limitation.
 
 The expected native outcomes are: `46349 -> 2026-11-23`; midnight datetime PASS; non-midnight/fractional values `DATE_HAS_TIME`; numeric or invalid text `INVALID_TYPE`; blank `NULL_VALUE`; non-Monday `NON_MONDAY_DATE`; reserved/out-of-range serials `INVALID_TYPE`. Any mismatch, Formula.Firewall error, privacy prompt, stale snapshot or unexpected FACT publication is a FAIL/NOT RUN and must not be bypassed by changing global privacy settings.
 
