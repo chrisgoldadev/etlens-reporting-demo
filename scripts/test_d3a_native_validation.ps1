@@ -49,6 +49,23 @@ function Expect-Fail {
 
 $cases = [System.Collections.Generic.List[object]]::new()
 $good = New-SnapshotRecords "S01-baseline"
+$gateSelfTestStatus = "PASS"
+$gateSelfTestReason = "Invoke-GateStep propagated named parameters to a child script and preserved exit code 0."
+$gateSelfTestOutput = Join-Path ([System.IO.Path]::GetTempPath()) ("etlens-d3-gate-selftest-output-" + [guid]::NewGuid().ToString("N"))
+try {
+    & pwsh -NoLogo -NoProfile -NonInteractive -File (Join-Path $repo "scripts\run_d3a_d3_operator_gate.ps1") `
+        -SelfTest -WorkbookTemplate $PSCommandPath -RepositoryRoot $repo -OutputDirectory $gateSelfTestOutput
+    $gateSelfTestExit = $LASTEXITCODE
+    if ($gateSelfTestExit -ne 0) { throw "run_d3a_d3_operator_gate.ps1 -SelfTest exited with code $gateSelfTestExit." }
+}
+catch {
+    $gateSelfTestStatus = "FAIL"
+    $gateSelfTestReason = $_.Exception.Message
+}
+finally {
+    Remove-Item -LiteralPath $gateSelfTestOutput -Recurse -Force -ErrorAction SilentlyContinue
+}
+$cases.Add([pscustomobject]@{ Case = "named-parameter-child-invocation"; Status = $gateSelfTestStatus; Reason = $gateSelfTestReason })
 $jsonCsvStatus = "PASS"
 $jsonCsvReason = "JSON and CSV preserved the same snapshot identity and validation result."
 $jsonCsvRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("etlens-json-csv-" + [guid]::NewGuid().ToString("N"))

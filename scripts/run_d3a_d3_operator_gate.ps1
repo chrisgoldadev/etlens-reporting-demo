@@ -8,7 +8,10 @@ param(
 
     [Parameter(Mandatory = $true)]
     [ValidateNotNullOrEmpty()]
-    [string]$OutputDirectory
+    [string]$OutputDirectory,
+
+    # COM-free regression mode for the named-parameter invocation contract.
+    [switch]$SelfTest
 )
 
 # Short native D3 gate: Windows preflight, fresh S22 INVALID, six isolated
@@ -23,11 +26,45 @@ $outputCreated = $false
 Import-Module (Join-Path $PSScriptRoot "D3aNativeValidation.psm1") -Force
 
 function Invoke-GateStep {
-    param([string]$Name, [string]$ScriptPath, [string[]]$Arguments)
-    & $ScriptPath @Arguments
+    param([string]$Name, [string]$ScriptPath, [hashtable]$Parameters)
+    & $ScriptPath @Parameters
     $code = $LASTEXITCODE
-    $steps.Add([pscustomobject]@{ Name = $Name; Script = $ScriptPath; ExitCode = $code })
+    $steps.Add([pscustomobject]@{ Name = $Name; Script = $ScriptPath; Parameters = $Parameters.Keys; ExitCode = $code })
     if ($code -ne 0) { throw "Operator step '$Name' exited with code $code." }
+}
+
+if ($SelfTest) {
+    $selfTestRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("etlens-d3-gate-selftest-" + [guid]::NewGuid().ToString("N"))
+    $childScript = Join-Path $selfTestRoot "child.ps1"
+    $marker = Join-Path $selfTestRoot "received.txt"
+    try {
+        New-Item -ItemType Directory -Path $selfTestRoot | Out-Null
+        @'
+[CmdletBinding()]
+param([string]$RepositoryRoot, [string]$OutputDirectory, [string]$MarkerPath)
+if ([string]::IsNullOrWhiteSpace($RepositoryRoot) -or [string]::IsNullOrWhiteSpace($OutputDirectory)) { exit 2 }
+("{0}|{1}" -f $RepositoryRoot, $OutputDirectory) | Set-Content -LiteralPath $MarkerPath -Encoding UTF8
+exit 0
+'@ | Set-Content -LiteralPath $childScript -Encoding UTF8
+        $expectedRepository = "named-repository"
+        $expectedOutput = "named-output"
+        Invoke-GateStep "named-parameter-self-test" $childScript @{
+            RepositoryRoot = $expectedRepository
+            OutputDirectory = $expectedOutput
+            MarkerPath = $marker
+        }
+        $received = Get-Content -LiteralPath $marker -Raw -Encoding UTF8
+        if ($received.Trim() -ne "$expectedRepository|$expectedOutput") { throw "Named child parameters were not propagated exactly." }
+        Write-Output "Named-parameter self-test PASS."
+        exit 0
+    }
+    catch {
+        Write-Error $_.Exception.Message
+        exit 2
+    }
+    finally {
+        Remove-Item -LiteralPath $selfTestRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }
 
 function Read-NativeSummary {
@@ -82,20 +119,36 @@ try {
     $outputCreated = $true
 
     $preflight = Join-Path $output "preflight"
-    Invoke-GateStep "windows-preflight" (Join-Path $PSScriptRoot "preflight_d3a_windows.ps1") @("-RepositoryRoot", $repo, "-OutputDirectory", $preflight)
+    Invoke-GateStep "windows-preflight" (Join-Path $PSScriptRoot "preflight_d3a_windows.ps1") @{
+        RepositoryRoot = $repo
+        OutputDirectory = $preflight
+    }
 
     $s22Directory = Join-Path $output "s22"
-    Invoke-GateStep "s22-invalid-folder" (Join-Path $PSScriptRoot "run_d3a_native_validation.ps1") @("-WorkbookTemplate", $WorkbookTemplate, "-RepositoryRoot", $repo, "-OutputDirectory", $s22Directory, "-ScenarioName", "S22-invalid-folder-configuration")
+    Invoke-GateStep "s22-invalid-folder" (Join-Path $PSScriptRoot "run_d3a_native_validation.ps1") @{
+        WorkbookTemplate = $WorkbookTemplate
+        RepositoryRoot = $repo
+        OutputDirectory = $s22Directory
+        ScenarioName = "S22-invalid-folder-configuration"
+    }
     $s22Summary = Read-NativeSummary $s22Directory
     $s22Result = Assert-S22Result $s22Summary
 
     $configurationDirectory = Join-Path $output "configuration"
-    Invoke-GateStep "configuration-mutations" (Join-Path $PSScriptRoot "run_d3a_native_validation.ps1") @("-WorkbookTemplate", $WorkbookTemplate, "-RepositoryRoot", $repo, "-OutputDirectory", $configurationDirectory, "-ConfigurationOnly")
+    Invoke-GateStep "configuration-mutations" (Join-Path $PSScriptRoot "run_d3a_native_validation.ps1") @{
+        WorkbookTemplate = $WorkbookTemplate
+        RepositoryRoot = $repo
+        OutputDirectory = $configurationDirectory
+        ConfigurationOnly = $true
+    }
     $configurationSummary = Read-NativeSummary $configurationDirectory
     $configurationResults = Assert-ConfigurationResults $configurationSummary
 
     $s27Directory = Join-Path $output "s27"
-    Invoke-GateStep "s27-native-discovery" (Join-Path $PSScriptRoot "run_d3a_s27_native.ps1") @("-RepositoryRoot", $repo, "-OutputDirectory", $s27Directory)
+    Invoke-GateStep "s27-native-discovery" (Join-Path $PSScriptRoot "run_d3a_s27_native.ps1") @{
+        RepositoryRoot = $repo
+        OutputDirectory = $s27Directory
+    }
     $s27Result = Assert-S27Result $s27Directory
 
     $report = [ordered]@{
