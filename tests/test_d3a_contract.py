@@ -337,7 +337,7 @@ def test_d3a_operator_revalidation_and_selective_retest_paths_are_available() ->
         assert token in module
     for token in ("SnapshotPath", "ScenarioName", "Assert-Snapshot", "NativeExcel = \"NOT RUN\"", "Import-Csv"):
         assert token in snapshot
-    for token in ("validate_d3a_snapshot.ps1", "-ScenarioName S22-invalid-folder-configuration", "MSourceSHA256", "normalized formula text", "Short D3 operator gate", "cfg_Plants"):
+    for token in ("validate_d3a_snapshot.ps1", "-ScenarioName S22-invalid-folder-configuration", "MSourceSHA256", "normalized formula text", "Final D3 acceptance scope", "cfg_Plants"):
         assert token in guide
     for token in ("s22-invalid-folder", "ConfigurationOnly", "SelfTest", "hashtable", "Invoke-GateStep", "six", "Assert-S22Result", "Assert-ConfigurationResults", "Assert-S27Result"):
         assert token in gate

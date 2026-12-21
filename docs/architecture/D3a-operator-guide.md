@@ -63,17 +63,34 @@ JSON snapshots are read through `ConvertFrom-JsonPreservingDates`. PowerShell 7.
 
 For S22, the harness points `SourceFolder` at an intentionally unavailable path and captures any pre-existing table identity before refresh. A returned snapshot with the same identity is rejected as stale rather than accepted as the S22 result; a fresh `INVALID_FOLDER_CONFIGURATION` snapshot must be observed.
 
-## Short D3 operator gate
+## Final D3 acceptance scope
 
-After the workbook has been prepared, run one package for the remaining D3 native gates:
+ETLens Reporting Demo is a public portfolio demonstration, not an enterprise production solution. The accepted D3 demonstration scope covers the baseline, weekly update, invalid-data fail-closed behavior and recovery, zero-denominator KPI handling, source relocation and repeated refresh. Existing evidence and scenario definitions remain versioned.
+
+The historical S22 result remains **FAIL** because an unavailable source did not prove publication of a fresh `INVALID` snapshot; this limitation is accepted and is not relabeled as PASS. S27 and controlled interruption/recovery are deferred outside the mandatory D3 acceptance criteria. The Excel 1904 limitation remains documented, and every other unexecuted native gate retains its actual **NOT RUN** status.
+
+The only remaining operator action is the six existing configuration mutations. Use the current technical workbook and `-ConfigurationOnly`; do not run S22, S27, the warning scenarios or the full matrix again:
 
 ```powershell
-pwsh .\scripts\run_d3a_d3_operator_gate.ps1 `
-  -WorkbookTemplate "C:\ETLens\evidence\ETLens_D3a_Technical.xlsx" `
-  -OutputDirectory "C:\ETLens\evidence\d3-final-gate"
+pwsh .\scripts\run_d3a_native_validation.ps1 `
+  -WorkbookTemplate "C:\Users\KRZYGOLD\AppData\Local\Temp\etlens-d3-final-20261221T192418\ETLens_D3a_Technical.xlsx" `
+  -RepositoryRoot (Get-Location).Path `
+  -OutputDirectory "C:\Users\KRZYGOLD\AppData\Local\Temp\etlens-d3-final-20261221T192418\configuration-only-final" `
+  -ConfigurationOnly
 ```
 
-The package runs Windows preflight, S22, the six configuration mutations and the dedicated S27 test. It does not repeat S09A/B, S10A/B or the full product matrix. A PASS requires S22 to publish a fresh `INVALID` snapshot with `INVALID_FOLDER_CONFIGURATION`, zero FACT/AGGREGATE rows, all six configuration cases to be controlled `INVALID`, and S27 to report `AMBIGUOUS_EXPECTED_FILE` without `MISSING_EXPECTED_FILE`. Keep the output directory outside the checkout.
+Keep the output directory outside the checkout and use a new directory for each run. The expected result is six controlled `INVALID` configuration cases with zero FACT/AGGREGATE rows. This final retest does not change the accepted historical S22, S27 or NOT RUN records.
+
+## D4 dashboard handoff requirements
+
+D4 must use the snapshot contract without changing the D3 engine:
+
+- **Last successful refresh** must display the timestamp stored for the latest successful snapshot, never the current system time.
+- The dashboard must show the status of the latest available snapshot clearly.
+- It must provide a short instruction for a failed refresh, such as checking the source folder and rerunning the refresh after correcting the input.
+- A previously stored `VALID` status must never be presented as proof that data is current after a failed refresh.
+
+These are D4 requirements only; no dashboard implementation is included in D3.
 
 ## Updating an existing technical workbook
 
