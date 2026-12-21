@@ -1,0 +1,15 @@
+{
+  "name": "etlens-reporting-demo-validation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned Power Query M syntax validation for the ETLens reporting demo.",
+  "scripts": {
+    "validate:m": "node scripts/validate_m_syntax.mjs"
+  },
+  "dependencies": {
+    "@microsoft/powerquery-parser": "6.1.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

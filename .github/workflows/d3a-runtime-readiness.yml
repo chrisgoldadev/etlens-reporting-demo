@@ -1,0 +1,131 @@
+name: D3a runtime readiness
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  m-syntax-validation:
+    name: Validate Power Query M syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install pinned parser dependency
+        run: npm ci --ignore-scripts
+
+      - name: Parse production M and regression fixtures
+        run: npm run validate:m
+
+  windows-runtime-readiness:
+    name: Parse and run PowerShell readiness gates
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Parse every PowerShell source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $evidence = Join-Path $env:RUNNER_TEMP 'etlens-d3a-parse'
+          New-Item -ItemType Directory -Path $evidence -Force | Out-Null
+          $parseLog = Join-Path $evidence 'powershell-parse.log'
+          $parseFailures = [System.Collections.Generic.List[string]]::new()
+          $files = @(Get-ChildItem -LiteralPath 'scripts' -Recurse -File | Where-Object { $_.Extension -in @('.ps1', '.psm1') })
+          if ($files.Count -eq 0) { 'No PowerShell files were found.' | Set-Content -LiteralPath $parseLog; exit 1 }
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $details = ($errors | ForEach-Object { $_.Message }) -join '; '
+              $parseFailures.Add("$($file.FullName): $details")
+              Add-Content -LiteralPath $parseLog -Value "FAIL $($file.FullName): $details"
+              continue
+            }
+            Add-Content -LiteralPath $parseLog -Value "PASS $($file.FullName)"
+            Write-Host "Parsed $($file.FullName)"
+          }
+          if ($parseFailures.Count -gt 0) {
+            foreach ($failure in $parseFailures) { Write-Output "::error file=.github/workflows/d3a-runtime-readiness.yml::$failure" }
+            throw (($parseFailures -join [Environment]::NewLine))
+          }
+          'PowerShell parser exit code: 0' | Tee-Object -FilePath (Join-Path $evidence 'exit-codes.log') -Append | Write-Host
+          'PowerShell parser exit code: 0' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Run COM-free native validator
+        shell: pwsh
+        if: always()
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $evidence = Join-Path $env:RUNNER_TEMP 'etlens-d3a-runtime'
+          New-Item -ItemType Directory -Path $evidence -Force | Out-Null
+          & pwsh -NoLogo -NoProfile -NonInteractive -File scripts/test_d3a_native_validation.ps1 `
+            -RepositoryRoot $pwd `
+            -OutputPath (Join-Path $evidence 'd3a-harness-contract-tests.json')
+          $testExit = $LASTEXITCODE
+          "test_d3a_native_validation.ps1 exit code: $testExit" | Tee-Object -FilePath (Join-Path $evidence 'exit-codes.log') -Append | Write-Host
+          "test_d3a_native_validation.ps1 exit code: $testExit" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($testExit -ne 0) { throw "test_d3a_native_validation.ps1 exited with code $testExit." }
+
+      - name: Run formula round-trip regression tests
+        shell: pwsh
+        if: always()
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $evidence = Join-Path $env:RUNNER_TEMP 'etlens-d3a-runtime'
+          New-Item -ItemType Directory -Path $evidence -Force | Out-Null
+          & pwsh -NoLogo -NoProfile -NonInteractive -File scripts/test_formula_roundtrip.ps1 `
+            -OutputPath (Join-Path $evidence 'formula-roundtrip-tests.json')
+          $formulaExit = $LASTEXITCODE
+          "test_formula_roundtrip.ps1 exit code: $formulaExit" | Tee-Object -FilePath (Join-Path $evidence 'exit-codes.log') -Append | Write-Host
+          "test_formula_roundtrip.ps1 exit code: $formulaExit" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($formulaExit -ne 0) { throw "test_formula_roundtrip.ps1 exited with code $formulaExit." }
+
+      - name: Run minimal Windows preflight
+        shell: pwsh
+        if: always()
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $evidence = Join-Path $env:RUNNER_TEMP ("etlens-d3a-preflight-" + $env:GITHUB_RUN_ID)
+          try {
+            $preflightOutput = & pwsh -NoLogo -NoProfile -NonInteractive -File scripts/preflight_d3a_windows.ps1 `
+              -RepositoryRoot $pwd `
+              -OutputDirectory $evidence 2>&1
+            $preflightOutput | ForEach-Object { Write-Host $_ }
+            $preflightExit = $LASTEXITCODE
+            "preflight_d3a_windows.ps1 exit code: $preflightExit" | Tee-Object -FilePath (Join-Path $evidence 'exit-codes.log') -Append | Write-Host
+            "preflight_d3a_windows.ps1 exit code: $preflightExit" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            if ($preflightExit -ne 0) {
+              $details = ($preflightOutput | ForEach-Object { [string]$_ }) -join '; '
+              throw "preflight_d3a_windows.ps1 exited with code $($preflightExit): $details"
+            }
+          }
+          catch {
+            Write-Output "::error file=scripts/preflight_d3a_windows.ps1::$($_.Exception.Message)"
+            throw
+          }
+
+      - name: Upload readiness evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d3a-runtime-readiness-evidence
+          path: |
+            ${{ runner.temp }}/etlens-d3a-runtime
+            ${{ runner.temp }}/etlens-d3a-preflight-*
+            ${{ runner.temp }}/etlens-d3a-parse
+          if-no-files-found: warn

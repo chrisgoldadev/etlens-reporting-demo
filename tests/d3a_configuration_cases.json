@@ -1,0 +1,41 @@
+{
+  "version": "D3a-configuration-1.0",
+  "cases": [
+    {
+      "name": "missing-plant-table",
+      "change": "Remove cfg_Plants from the technical workbook.",
+      "expected_status": "INVALID",
+      "expected_error_codes": ["MISSING_PLANT_CONFIGURATION"]
+    },
+    {
+      "name": "duplicate-plant-key",
+      "change": "Add a second A/plant-a.xlsx row to cfg_Plants.",
+      "expected_status": "INVALID",
+      "expected_error_codes": ["DUPLICATE_PLANT_CONFIGURATION"]
+    },
+    {
+      "name": "unexpected-plant-mapping",
+      "change": "Replace one fixed roster row with D/plant-d.xlsx.",
+      "expected_status": "INVALID",
+      "expected_error_codes": ["MISSING_PLANT_CONFIGURATION", "UNEXPECTED_PLANT_CONFIGURATION"]
+    },
+    {
+      "name": "missing-settings-key",
+      "change": "Remove TargetScrap from cfg_Settings.",
+      "expected_status": "INVALID",
+      "expected_error_codes": ["MISSING_SETTINGS_KEY"]
+    },
+    {
+      "name": "duplicate-settings-key",
+      "change": "Add a second SourceFolder row to cfg_Settings.",
+      "expected_status": "INVALID",
+      "expected_error_codes": ["DUPLICATE_SETTINGS_KEY"]
+    },
+    {
+      "name": "invalid-settings-value",
+      "change": "Set SourceFolder empty or TimestampZone to a value other than UTC.",
+      "expected_status": "INVALID",
+      "expected_error_codes": ["INVALID_SETTINGS_VALUE"]
+    }
+  ]
+}

@@ -1,4 +1,8 @@
 .venv/
+node_modules/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+operator-evidence/
+*.build.log
+*.operator.log

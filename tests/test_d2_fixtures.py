@@ -234,6 +234,18 @@ def file_hashes(directory: Path) -> dict[str, str]:
     return {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(directory.glob("*.xlsx"))}
 
 
+def iter_scenario_workbooks() -> list[Path]:
+    corrupt_path = (SCENARIOS_DIR / "S15-corrupt-expected-xlsx" / "data" / "plant-a.xlsx").resolve()
+    return sorted(
+        path
+        for path in SCENARIOS_DIR.rglob("*")
+        if path.is_file()
+        and path.suffix.casefold() == ".xlsx"
+        and not path.name.startswith("~$")
+        and path.resolve() != corrupt_path
+    )
+
+
 def test_baseline_workbooks_have_native_operations_tables_and_safe_cells() -> None:
     assert {path.name for path in DATA_DIR.glob("*.xlsx")} == set(EXPECTED_FILENAMES.values())
     for plant, filename in EXPECTED_FILENAMES.items():
@@ -430,20 +442,15 @@ def test_corrupt_fixture_is_documented_and_only_intentional_non_xlsx() -> None:
     corrupt_path = SCENARIOS_DIR / "S15-corrupt-expected-xlsx" / "data" / "plant-a.xlsx"
     with pytest.raises((BadZipFile, InvalidFileException, OSError)):
         load_workbook(corrupt_path, data_only=False, read_only=False)
-    for path in SCENARIOS_DIR.glob("*/data/*.xlsx"):
-        if path.name.startswith("~$"):
-            continue
-        if path.resolve() == corrupt_path.resolve():
-            continue
+    assert any(path.parent.name == "subfolder" for path in iter_scenario_workbooks())
+    assert any(path.name == "PLANT-A.XLSX" for path in iter_scenario_workbooks())
+    for path in iter_scenario_workbooks():
         workbook = load_workbook(path, data_only=False, read_only=False)
         workbook.close()
 
 
 def test_scenario_workbooks_have_no_macros_links_or_private_paths() -> None:
-    corrupt_path = (SCENARIOS_DIR / "S15-corrupt-expected-xlsx" / "data" / "plant-a.xlsx").resolve()
-    for path in SCENARIOS_DIR.glob("*/data/*.xlsx"):
-        if path.name.startswith("~$") or path.resolve() == corrupt_path:
-            continue
+    for path in iter_scenario_workbooks():
         workbook = load_workbook(path, data_only=False, read_only=False)
         try:
             assert workbook.vba_archive is None

@@ -1,0 +1,21 @@
+{
+  "version": "D3a-date-representation-1.0",
+  "provider": "Excel.Workbook(fileBinary, null, true)",
+  "supported_numeric_date_system": "1900",
+  "date_system_detection": "The provider does not expose source workbook Date1904 metadata; numeric 1904 serials are not inferred or silently shifted.",
+  "native_status": "NOT RUN",
+  "cases": [
+    {"name": "baseline-serial-46349", "assertion_type": "executable", "input_type": "number", "raw_value": 46349, "expected_date": "2026-11-23", "expected_code": null},
+    {"name": "native-date", "assertion_type": "executable", "input_type": "date", "raw_value": "2026-11-23", "expected_date": "2026-11-23", "expected_code": null},
+    {"name": "midnight-datetime", "assertion_type": "executable", "input_type": "datetime", "raw_value": "2026-11-23T00:00:00", "expected_date": "2026-11-23", "expected_code": null},
+    {"name": "datetime-with-time", "assertion_type": "executable", "input_type": "datetime", "raw_value": "2026-11-23T09:30:00", "expected_date": null, "expected_code": "DATE_HAS_TIME"},
+    {"name": "fractional-serial", "assertion_type": "executable", "input_type": "number", "raw_value": 46349.5, "expected_date": null, "expected_code": "DATE_HAS_TIME"},
+    {"name": "numeric-text", "assertion_type": "executable", "input_type": "text", "raw_value": "46349", "expected_date": null, "expected_code": "INVALID_TYPE"},
+    {"name": "invalid-text", "assertion_type": "executable", "input_type": "text", "raw_value": "not-a-date", "expected_date": null, "expected_code": "INVALID_TYPE"},
+    {"name": "null-value", "assertion_type": "executable", "input_type": "null", "raw_value": null, "expected_date": null, "expected_code": "NULL_VALUE"},
+    {"name": "non-monday-serial", "assertion_type": "executable", "input_type": "number", "raw_value": 46350, "expected_date": null, "expected_code": "NON_MONDAY_DATE"},
+    {"name": "reserved-1900-leap-day-serial", "assertion_type": "executable", "input_type": "number", "raw_value": 60, "expected_date": null, "expected_code": "INVALID_TYPE"},
+    {"name": "out-of-range-serial", "assertion_type": "executable", "input_type": "number", "raw_value": 2958466, "expected_date": null, "expected_code": "INVALID_TYPE"},
+    {"name": "excel-1904-numeric-serial", "assertion_type": "unsupported-input-contract", "input_type": "number", "date_system": "1904", "raw_value": 44887, "expected_date": null, "contract_status": "UNSUPPORTED_SOURCE_DATE_SYSTEM", "executable": false, "note": "The provider does not expose source Date1904 metadata; the production reader cannot detect or automatically reject this case."}
+  ]
+}

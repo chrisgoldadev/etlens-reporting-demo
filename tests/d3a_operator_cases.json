@@ -1,0 +1,36 @@
+{
+  "version": "D3a-operator-1.0",
+  "sequences": [
+    {
+      "name": "baseline-update-invalid-recovery",
+      "cases": ["S01-baseline", "S02-update", "S03-missing-expected-file", "S01-baseline"]
+    }
+  ],
+  "additional_cases": [
+    {
+      "name": "relocated-source-folder",
+      "purpose": "Copy the baseline source set to a different dedicated folder, update cfg_Settings.SourceFolder, refresh, and compare the loaded snapshot.",
+      "execution": "Automated by run_d3a_native_validation.ps1 on one additional workbook/load.",
+      "result": "PASS, FAIL or NOT RUN in the uniform CSV/JSON evidence."
+    },
+    {
+      "name": "repeated-refresh",
+      "purpose": "Refresh the same workbook twice and confirm one STATUS row, a coherent SnapshotId and timestamp, and no stale error rows.",
+      "execution": "Automated by run_d3a_native_validation.ps1; second refresh must have a new identity.",
+      "result": "PASS, FAIL or NOT RUN in the uniform CSV/JSON evidence."
+    },
+    {
+      "name": "controlled-interruption-and-recovery",
+      "purpose": "Operator cancels a foreground refresh, records cache behavior as NOT RUN/observed, then performs a clean invalid-to-baseline recovery without closing other Excel sessions.",
+      "steps": ["Start a foreground refresh owned by the harness.", "Cancel only that Excel refresh through the UI.", "Record whether a cached snapshot remains and never treat it as current.", "Run invalid -> baseline recovery and verify a new identity."],
+      "result": "Explicit NOT RUN until the operator records the evidence; this mandatory result prevents overall PASS."
+    },
+    {
+      "name": "S27-native-discovery",
+      "purpose": "Run the production discovery function against a synthetic list of mixed-case names and assert AMBIGUOUS_EXPECTED_FILE; do not replace this with a Python-only simulation.",
+      "dedicated_script": "scripts/run_d3a_s27_native.ps1",
+      "steps": ["Run scripts/run_d3a_s27_native.ps1 with a new output directory outside the checkout.", "Review its disposable workbook result and verify AMBIGUOUS_EXPECTED_FILE without MISSING_EXPECTED_FILE or a product fact load."],
+      "result": "The dedicated S27 test owns this native gate; its result is PASS/FAIL/NOT RUN independently of the 30-scenario product matrix."
+    }
+  ]
+}
