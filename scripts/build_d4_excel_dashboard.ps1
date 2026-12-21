@@ -122,7 +122,7 @@ function Set-MergedText {
     )
     $range = $Sheet.Range($Address)
     try { $range.UnMerge() } catch { }
-    $range.Merge()
+    [void]$range.Merge()
     $range.Cells.Item(1, 1).Value2 = $Text
     $range.Font.Name = "Aptos"
     $range.Font.Size = $FontSize
@@ -131,7 +131,7 @@ function Set-MergedText {
     if ($FillColor -ne 0) { $range.Interior.Color = $FillColor }
     $range.HorizontalAlignment = -4108
     $range.VerticalAlignment = -4108
-    return $range
+    return ,$range
 }
 
 function Set-WorkbookName {
@@ -462,8 +462,8 @@ try {
     $cardRanges = @(@("B10:D12", "Production Attainment (%)"), @("F10:H12", "Scrap Rate (%)"), @("J10:L12", "Produced Units"), @("N10:P12", "Good Units"))
     foreach ($card in $cardRanges) {
         $range = Set-MergedText $dashboard $card[0] $card[1] 11 $white $midGreen $true
-        $range.Borders.LineStyle = 1
-        $range.Borders.Color = $lightGreen
+
+
     }
     $valueRanges = @("B13:D14", "F13:H14", "J13:L14", "N13:P14")
     $cardFormulas = @(
@@ -476,8 +476,8 @@ try {
         $range = Set-MergedText $dashboard $valueRanges[$i] "" 24 $darkGreen $paleGreen $true
         Set-Formula $range $cardFormulas[$i]
         $range.NumberFormat = if ($i -lt 2) { "0.00%" } else { "#,##0" }
-        $range.Borders.LineStyle = 1
-        $range.Borders.Color = $lightGreen
+
+
     }
     $dashboard.Range("B16:D16").Merge(); $dashboard.Range("B16").Value2 = "Target: 100.00%"
     $dashboard.Range("F16:H16").Merge(); $dashboard.Range("F16").Value2 = "Target: maximum 3.00%"
@@ -514,8 +514,8 @@ try {
     }
     $dashboard.Range("C21:D40").NumberFormat = "0.00%"
     $dashboard.Range("E21:F40").NumberFormat = "#,##0"
-    $dashboard.Range("B20:F40").Borders.LineStyle = 1
-    $dashboard.Range("B20:F40").Borders.Color = $lightGreen
+
+
     try {
         $badAttainment = $dashboard.Range("C21:C40").FormatConditions.Add(1, 6, "=1")
         $badAttainment.Interior.Color = $errorFill
