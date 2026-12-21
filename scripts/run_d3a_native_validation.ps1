@@ -13,13 +13,18 @@ param(
     # This is only an observation window after RefreshAll returns. It is not a
     # hard timeout for a blocking Excel call and never kills any process.
     [ValidateRange(30, 3600)]
-    [int]$RefreshObservationSeconds = 300
+    [int]$RefreshObservationSeconds = 300,
+
+    # When supplied, rerun only these matrix scenarios and skip the long
+    # sequence, configuration mutations and additional refresh cases.
+    [Alias("Scenario")]
+    [string[]]$ScenarioName
 )
 
 # D3a native operator harness. Run this only on Windows with Microsoft 365
 # Excel Desktop. Every source and workbook is a copy under the private output
-# directory; the repository and D2 baseline are never modified. S27 is tested
-# through the production M discovery path when Excel is available.
+# directory; the repository and D2 baseline are never modified. S27 is routed
+# to scripts/run_d3a_s27_native.ps1 for its isolated native discovery gate.
 $ErrorActionPreference = "Stop"
 $excel = $null
 $results = [System.Collections.Generic.List[object]]::new()
@@ -135,6 +140,8 @@ function Set-ForegroundRefresh {
 
 function Assert-QueryFormulas {
     param([object]$Book, [object]$Manifest, [string]$Directory)
+    $exactMatches = 0
+    $normalizedMatches = 0
     $queries = @($Book.Queries)
     if ($queries.Count -ne @($Manifest.query_order).Count) { throw "Unexpected query count in workbook copy." }
     foreach ($entry in $Manifest.query_order) {
@@ -142,9 +149,13 @@ function Assert-QueryFormulas {
         $expectedFormula = Get-Content -LiteralPath $queryPath -Raw -Encoding UTF8
         $actualFormula = [string]$Book.Queries.Item($entry.name).Formula
         $comparison = Compare-MFormulaText $expectedFormula $actualFormula
-        Write-Host ("Formula {0} for {1}; ExpectedLength={2}; ActualLength={3}." -f $comparison.Status, $entry.name, $comparison.ExpectedLength, $comparison.ActualLength)
-        if (-not $comparison.Match) { throw "FORMULA_MISMATCH for $($entry.name)." }
+        if (-not $comparison.Match) {
+            Write-Host ("Formula FORMULA_MISMATCH for {0}; ExpectedLength={1}; ActualLength={2}." -f $entry.name, $comparison.ExpectedLength, $comparison.ActualLength)
+            throw "FORMULA_MISMATCH for $($entry.name)."
+        }
+        if ($comparison.Status -eq "EXACT_MATCH") { $exactMatches++ } else { $normalizedMatches++ }
     }
+    Write-Host ("Formula verification PASS; queries={0}; exact={1}; normalized={2}." -f $queries.Count, $exactMatches, $normalizedMatches)
 }
 
 function Assert-PhysicalLoadPlan {
@@ -215,6 +226,16 @@ function Read-SnapshotRecords {
         $records.Add([pscustomobject]$record)
     }
     return @($records)
+}
+
+function Get-ExistingSnapshotIdentity {
+    param([object]$Book)
+    try {
+        $records = @(Read-SnapshotRecords $Book)
+        if ($records.Count -gt 0) { return Get-SnapshotIdentity $records }
+    }
+    catch { }
+    return $null
 }
 
 function Write-SnapshotEvidence {
@@ -381,6 +402,13 @@ try {
     foreach ($mSource in Get-ChildItem -LiteralPath (Join-Path $repo "power-query") -Filter "*.m" -File | Sort-Object Name) { $mSourceHashes[$mSource.Name] = (Get-FileHash -LiteralPath $mSource.FullName -Algorithm SHA256).Hash }
     $matrixByName = @{}
     foreach ($scenario in $matrix.scenarios) { $matrixByName[$scenario.scenario] = $scenario }
+    $requestedScenarios = @($ScenarioName | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    $knownScenarioNames = @($matrix.scenarios | ForEach-Object { [string]$_.scenario })
+    $unknownScenarios = @($requestedScenarios | Where-Object { $knownScenarioNames -notcontains $_ })
+    if ($unknownScenarios.Count -gt 0) { throw "Unknown scenario name(s): $($unknownScenarios -join ', ')." }
+    $scenarioOnly = $requestedScenarios.Count -gt 0
+    $selectedScenarios = if ($scenarioOnly) { @($matrix.scenarios | Where-Object { $requestedScenarios -contains [string]$_.scenario }) } else { @($matrix.scenarios) }
+    $matrixScenarios = @($selectedScenarios | Where-Object { $_.scenario -ne "S27-case-insensitive-duplicate" })
     $repoSha = (git -C $repo rev-parse HEAD 2>$null)
     $caseIndex = 0
     $excelVersion = "COM unavailable"
@@ -405,18 +433,21 @@ try {
     catch { $excel = $null }
 
     if ($null -eq $excel) {
-        $sequenceIndex = 0
-        foreach ($sequenceName in $sequenceNames) { $sequenceIndex++; Add-NotRunResult "sequence" $sequenceIndex $sequenceName ("sequence-{0:D2}" -f $sequenceIndex) "Microsoft 365 Excel Desktop COM is unavailable." }
-        foreach ($scenario in $matrix.scenarios) { $caseIndex++; Add-NotRunResult "matrix" $caseIndex $scenario.scenario $scenario.scenario "Microsoft 365 Excel Desktop COM is unavailable." }
-        $configurationIndex = 0
-        foreach ($configurationCase in $configurationCases.cases) { $configurationIndex++; Add-NotRunResult "configuration" $configurationIndex $configurationCase.name $configurationCase.name "Microsoft 365 Excel Desktop COM is unavailable." }
+        if (-not $scenarioOnly) {
+            $sequenceIndex = 0
+            foreach ($sequenceName in $sequenceNames) { $sequenceIndex++; Add-NotRunResult "sequence" $sequenceIndex $sequenceName ("sequence-{0:D2}" -f $sequenceIndex) "Microsoft 365 Excel Desktop COM is unavailable." }
+            $configurationIndex = 0
+            foreach ($configurationCase in $configurationCases.cases) { $configurationIndex++; Add-NotRunResult "configuration" $configurationIndex $configurationCase.name $configurationCase.name "Microsoft 365 Excel Desktop COM is unavailable." }
+        }
+        foreach ($scenario in $matrixScenarios) { $caseIndex++; Add-NotRunResult "matrix" $caseIndex $scenario.scenario $scenario.scenario "Microsoft 365 Excel Desktop COM is unavailable." }
     }
     else {
         # Required sequence: one workbook and one physical load across all four
         # transitions, including a real recovery after INVALID.
-        $sequenceBook = $null
-        $sequenceIndex = 0
-        try {
+        if (-not $scenarioOnly) {
+            $sequenceBook = $null
+            $sequenceIndex = 0
+            try {
             $sequenceRoot = Join-Path $runRoot "sequence"
             New-Item -ItemType Directory -Path $sequenceRoot | Out-Null
             $sequenceBookPath = Copy-WorkbookTemplate $template (Join-Path $sequenceRoot "ETLens_D3a_sequence.xlsx")
@@ -445,10 +476,11 @@ try {
                 }
             }
         }
-        finally { try { $sequenceBook.Close($false) } catch { }; Release-ComObject $sequenceBook }
+            finally { try { $sequenceBook.Close($false) } catch { }; Release-ComObject $sequenceBook }
+        }
 
         # Every matrix scenario also gets an isolated workbook evidence copy.
-        foreach ($scenario in $matrix.scenarios) {
+        foreach ($scenario in $matrixScenarios) {
             $caseIndex++; $scenarioName = [string]$scenario.scenario
             $matrixRoot = Join-Path $runRoot "matrix"
             if (-not (Test-Path -LiteralPath $matrixRoot -PathType Container)) { New-Item -ItemType Directory -Path $matrixRoot | Out-Null }
@@ -463,13 +495,15 @@ try {
                 $mustExist = $scenarioName -ne "S22-invalid-folder-configuration"
                 $sourceDirectory = if ($mustExist) { Copy-SafeScenarioSource (Join-Path (Join-Path $scenarioRoot $scenarioName) "data") (Join-Path $caseRoot "source") } else { Join-Path $caseRoot "intentionally-missing-source" }
                 $oracle = $kpiOracle.scenarios.$scenarioName
-                $outcome = Invoke-RefreshCase $book "matrix" $caseIndex $scenarioName $scenarioName $sourceDirectory $scenario $oracle $null $RefreshObservationSeconds ([bool]$book.Date1904) $caseRoot
+                $priorIdentity = Get-ExistingSnapshotIdentity $book
+                $outcome = Invoke-RefreshCase $book "matrix" $caseIndex $scenarioName $scenarioName $sourceDirectory $scenario $oracle $priorIdentity $RefreshObservationSeconds ([bool]$book.Date1904) $caseRoot
                 [void](Add-ResultAndReturn $outcome)
             }
             catch { $results.Add((New-Result "matrix" $caseIndex $scenarioName $scenarioName "FAIL" "" 0 0 "" "" "" @() @() @() $_.Exception.Message $caseRoot)) }
             finally { if ($null -ne $book) { try { $book.Close($false) } catch { }; Release-ComObject $book } }
         }
 
+        if (-not $scenarioOnly) {
         # Six configuration mutations run in isolated workbook copies and are
         # included in overall status; none may be silently omitted.
         $configurationIndex = 0
@@ -522,6 +556,7 @@ try {
             [void](Add-ResultAndReturn $repeatOutcome)
         }
         finally { try { $additionalBook.Close($false) } catch { }; Release-ComObject $additionalBook }
+        }
     }
 }
 finally {
@@ -532,7 +567,7 @@ finally {
 # Controlled interruption is intentionally a manual operator case: an Excel
 # cancel dialog cannot be safely automated without owning the user's session.
 $results.Add((New-Result "manual" 1 "" "controlled-interruption-and-recovery" "NOT RUN" "" 0 0 "" "" "" @() @() @() "Manual: cancel only the harness-created foreground refresh, record cache behavior, then run invalid -> baseline recovery. Never terminate Excel processes." $runRoot))
-$results.Add((New-Result "manual" 2 "S27-case-inspection" "S27-native-discovery" "NOT RUN" "" 0 0 "" "" "" @() @() @() "Native S27 result is available from the matrix run when Excel executes; this case requires operator inspection of the production discovery function and synthetic collision evidence." $runRoot))
+$results.Add((New-Result "manual" 2 "S27-case-inspection" "S27-native-discovery" "NOT RUN" "" 0 0 "" "" "" @() @() @() "Run scripts/run_d3a_s27_native.ps1 separately; this dedicated gate owns S27 native discovery evidence." $runRoot))
 
 $notRunCount = @($results | Where-Object { $_.NativeStatus -eq "NOT RUN" }).Count
 $failCount = @($results | Where-Object { $_.NativeStatus -eq "FAIL" }).Count
@@ -541,6 +576,7 @@ $summary = [ordered]@{
     RepositorySha = $repoSha
     ExcelVersion = $excelVersion
     WindowsVersion = $windowsVersion
+    SelectedScenarios = if ($scenarioOnly) { $requestedScenarios } else { "ALL" }
     MSourceSHA256 = $mSourceHashes
     NativeStatus = if ($failCount -gt 0) { "FAIL" } elseif ($notRunCount -gt 0) { "NOT RUN" } else { "PASS" }
     MandatoryManualCases = @("controlled-interruption-and-recovery", "S27-native-discovery")

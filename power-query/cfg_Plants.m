@@ -48,10 +48,11 @@ let
             EmptyDiagnostics,
     ValidRecords = List.Select(NormalizedRecords, each [Plant] <> null and [FileName] <> null),
     PairKeys = List.Transform(ValidRecords, each [Plant] & "|" & [FileName]),
+    PlantKeys = List.Transform(ValidRecords, each [Plant]),
     ExpectedKeys = {"A|plant-a.xlsx", "B|plant-b.xlsx", "C|plant-c.xlsx"},
     DuplicateDiagnostics =
-        if List.Count(List.Distinct(PairKeys)) <> List.Count(PairKeys) then
-            #table(Table.ColumnNames(EmptyDiagnostics), {Record.FieldValues(Diagnostic("DUPLICATE_PLANT_CONFIGURATION", "cfg_Plants contains duplicate plant/file mappings."))})
+        if List.Count(List.Distinct(PlantKeys)) <> List.Count(PlantKeys) then
+            #table(Table.ColumnNames(EmptyDiagnostics), {Record.FieldValues(Diagnostic("DUPLICATE_PLANT_CONFIGURATION", "cfg_Plants contains a duplicate plant key."))})
         else
             EmptyDiagnostics,
     MissingDiagnostics =

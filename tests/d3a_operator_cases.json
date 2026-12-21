@@ -28,8 +28,9 @@
     {
       "name": "S27-native-discovery",
       "purpose": "Run the production discovery function against a synthetic list of mixed-case names and assert AMBIGUOUS_EXPECTED_FILE; do not replace this with a Python-only simulation.",
-      "steps": ["Use the S27 copied source folder with colliding case-normalized filenames.", "Refresh the product workbook so stg_SourceFiles and its production discovery logic execute.", "Verify AMBIGUOUS_EXPECTED_FILE and no FACT/AGGREGATE rows."],
-      "result": "The matrix run produces PASS/FAIL; operator inspection evidence remains NOT RUN until confirmed."
+      "dedicated_script": "scripts/run_d3a_s27_native.ps1",
+      "steps": ["Run scripts/run_d3a_s27_native.ps1 with a new output directory outside the checkout.", "Review its disposable workbook result and verify AMBIGUOUS_EXPECTED_FILE without MISSING_EXPECTED_FILE or a product fact load."],
+      "result": "The dedicated S27 test owns this native gate; its result is PASS/FAIL/NOT RUN independently of the 30-scenario product matrix."
     }
   ]
 }

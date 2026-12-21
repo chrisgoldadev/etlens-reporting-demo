@@ -111,13 +111,13 @@
     {
       "condition": "FACT and AGGREGATE rows match independent expected results; diagnostics match exact codes",
       "error_codes": [],
-      "expected_aggregate_rows": 0,
-      "expected_fact_rows": 0,
       "info_codes": [],
       "input": "data",
       "native_status": "NOT RUN",
       "scenario": "S09A-zero-plan-plant",
       "status": "WARNING",
+      "expected_aggregate_rows": 16,
+      "expected_fact_rows": 12,
       "warning_codes": [
         "ZERO_PLAN"
       ]
@@ -125,8 +125,8 @@
     {
       "condition": "FACT and AGGREGATE rows match independent expected results; diagnostics match exact codes",
       "error_codes": [],
-      "expected_aggregate_rows": 0,
-      "expected_fact_rows": 0,
+      "expected_aggregate_rows": 16,
+      "expected_fact_rows": 12,
       "info_codes": [],
       "input": "data",
       "native_status": "NOT RUN",
@@ -139,8 +139,8 @@
     {
       "condition": "FACT and AGGREGATE rows match independent expected results; diagnostics match exact codes",
       "error_codes": [],
-      "expected_aggregate_rows": 0,
-      "expected_fact_rows": 0,
+      "expected_aggregate_rows": 16,
+      "expected_fact_rows": 12,
       "info_codes": [],
       "input": "data",
       "native_status": "NOT RUN",
@@ -153,8 +153,8 @@
     {
       "condition": "FACT and AGGREGATE rows match independent expected results; diagnostics match exact codes",
       "error_codes": [],
-      "expected_aggregate_rows": 0,
-      "expected_fact_rows": 0,
+      "expected_aggregate_rows": 16,
+      "expected_fact_rows": 12,
       "info_codes": [],
       "input": "data",
       "native_status": "NOT RUN",

@@ -284,6 +284,15 @@ def test_harness_contract_mutation_cases_are_explicit() -> None:
         assert token in script
     for token in ("GetLowerBound", "GetUpperBound", "Every snapshot record must have a non-empty identity", "parsable UTC timestamp", "Unknown RecordType", "Assert-NonNegativeInteger", "SourceRow lineage", "RowCount describes evaluated source rows", "TimestampUtc"):
         assert token in module
+    assert "Assert-NonNegativeInteger" in module.split("Export-ModuleMember", 1)[1]
+
+
+def test_warning_matrix_rows_match_the_independent_kpi_oracle() -> None:
+    matrix = {row["scenario"]: row for row in json.loads(MATRIX_PATH.read_text(encoding="utf-8"))["scenarios"]}
+    oracle = json.loads(NATIVE_ORACLE.read_text(encoding="utf-8"))["scenarios"]
+    for name in ("S09A-zero-plan-plant", "S09B-zero-plan-organization", "S10A-zero-production-plant", "S10B-zero-production-organization"):
+        assert matrix[name]["expected_fact_rows"] == len(oracle[name]["facts"])
+        assert matrix[name]["expected_aggregate_rows"] == sum(len(scopes) for scopes in oracle[name]["weeks"].values())
 
 
 def test_s27_uses_shared_discovery_function_and_isolates_product_load() -> None:
@@ -298,6 +307,9 @@ def test_s27_uses_shared_discovery_function_and_isolates_product_load() -> None:
     manifest = load_manifest()
     entry = next(item for item in manifest["query_order"] if item["name"] == "fn_DiscoverExpectedFiles")
     assert entry["load"] == "connection-only"
+    operator_cases = json.loads(OPERATOR_CASES.read_text(encoding="utf-8"))
+    s27_case = next(case for case in operator_cases["additional_cases"] if case["name"] == "S27-native-discovery")
+    assert s27_case["dedicated_script"] == "scripts/run_d3a_s27_native.ps1"
 
 
 def test_s22_and_configuration_precedence_gate_secondary_discovery_diagnostics() -> None:
@@ -310,6 +322,24 @@ def test_s22_and_configuration_precedence_gate_secondary_discovery_diagnostics()
         "missing-plant-table", "duplicate-plant-key", "unexpected-plant-mapping",
         "missing-settings-key", "duplicate-settings-key", "invalid-settings-value",
     }
+
+
+def test_d3a_operator_revalidation_and_selective_retest_paths_are_available() -> None:
+    harness = (REPOSITORY_ROOT / "scripts" / "run_d3a_native_validation.ps1").read_text(encoding="utf-8")
+    snapshot = (REPOSITORY_ROOT / "scripts" / "validate_d3a_snapshot.ps1").read_text(encoding="utf-8")
+    guide = (REPOSITORY_ROOT / "docs/architecture/D3a-operator-guide.md").read_text(encoding="utf-8")
+    for token in ("ScenarioName", "scenarioOnly", "Get-ExistingSnapshotIdentity", "S27-case-insensitive-duplicate", "run_d3a_s27_native.ps1"):
+        assert token in harness
+    for token in ("SnapshotPath", "ScenarioName", "Assert-Snapshot", "NativeExcel = \"NOT RUN\"", "Import-Csv"):
+        assert token in snapshot
+    for token in ("validate_d3a_snapshot.ps1", "-ScenarioName S22-invalid-folder-configuration", "MSourceSHA256", "normalized formula text"):
+        assert token in guide
+
+
+def test_duplicate_plant_key_diagnostic_is_explicit() -> None:
+    plants = (POWER_QUERY_DIR / "cfg_Plants.m").read_text(encoding="utf-8")
+    assert "PlantKeys" in plants
+    assert "duplicate plant key" in plants
 
 
 def test_cr_d3_05_source_access_boundary_isolated_from_query_composition() -> None:

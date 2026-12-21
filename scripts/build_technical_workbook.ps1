@@ -133,14 +133,20 @@ function Assert-NewFilePath {
 
 function Assert-QueryFormulas {
     param([object]$Book, [object]$Manifest, [string]$Directory)
+    $exactMatches = 0
+    $normalizedMatches = 0
     foreach ($entry in $Manifest.query_order) {
         $queryPath = Join-Path $Directory $entry.file
         $expectedFormula = Get-Content -LiteralPath $queryPath -Raw -Encoding UTF8
         $actualFormula = [string]$Book.Queries.Item($entry.name).Formula
         $comparison = Compare-MFormulaText $expectedFormula $actualFormula
-        Write-Log "Formula $($comparison.Status) for $($entry.name) after save/reopen; ExpectedLength=$($comparison.ExpectedLength); ActualLength=$($comparison.ActualLength)."
-        if (-not $comparison.Match) { throw "FORMULA_MISMATCH for $($entry.name) after save/reopen." }
+        if (-not $comparison.Match) {
+            Write-Log "Formula FORMULA_MISMATCH for $($entry.name) after save/reopen; ExpectedLength=$($comparison.ExpectedLength); ActualLength=$($comparison.ActualLength)."
+            throw "FORMULA_MISMATCH for $($entry.name) after save/reopen."
+        }
+        if ($comparison.Status -eq "EXACT_MATCH") { $exactMatches++ } else { $normalizedMatches++ }
     }
+    Write-Log "Formula verification PASS after save/reopen; queries=$(@($Manifest.query_order).Count); exact=$exactMatches; normalized=$normalizedMatches."
 }
 
 try {
@@ -175,6 +181,9 @@ try {
     if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "manifest.json is missing from QueryDirectory." }
     Assert-NoReparsePoint $manifestPath
     $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $addExactMatches = 0
+    $addNormalizedMatches = 0
+    $sourceHashes = [System.Collections.Generic.List[string]]::new()
     foreach ($entry in $manifest.query_order) {
         $queryPath = Join-Path $resolvedQueries $entry.file
         if (-not (Test-Path -LiteralPath $queryPath -PathType Leaf)) { throw "Missing M source for query $($entry.name)." }
@@ -233,11 +242,16 @@ try {
         [void]$workbook.Queries.Add($entry.name, $formula)
         $embeddedFormula = [string]$workbook.Queries.Item($entry.name).Formula
         $comparison = Compare-MFormulaText $formula $embeddedFormula
-        Write-Log "Formula $($comparison.Status) for $($entry.name) after Queries.Add; ExpectedLength=$($comparison.ExpectedLength); ActualLength=$($comparison.ActualLength)."
-        if (-not $comparison.Match) { throw "FORMULA_MISMATCH for $($entry.name) after Queries.Add." }
+        if (-not $comparison.Match) {
+            Write-Log "Formula FORMULA_MISMATCH for $($entry.name) after Queries.Add; ExpectedLength=$($comparison.ExpectedLength); ActualLength=$($comparison.ActualLength)."
+            throw "FORMULA_MISMATCH for $($entry.name) after Queries.Add."
+        }
+        if ($comparison.Status -eq "EXACT_MATCH") { $addExactMatches++ } else { $addNormalizedMatches++ }
         $sourceHash = (Get-FileHash -LiteralPath $queryPath -Algorithm SHA256).Hash
-        Write-Log "Formula verified for $($entry.name); SHA256=$sourceHash."
+        $sourceHashes.Add("$($entry.name)=$sourceHash")
     }
+    Write-Log "Formula verification PASS after Queries.Add; queries=$(@($manifest.query_order).Count); exact=$addExactMatches; normalized=$addNormalizedMatches."
+    Write-Log ("M source SHA256: " + ($sourceHashes -join "; "))
 
     $workbook.SaveAs($resolvedOutput, 51)
     $workbook.Close($false)

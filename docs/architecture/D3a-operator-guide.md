@@ -38,15 +38,28 @@ Use this path when the COM load is unavailable or produces an Office-version-spe
 7. Disable background refresh where supported. Run `Refresh All` in the foreground and wait for completion.
 8. Check the `STATUS` row, `SnapshotId`, `EvaluationTimestampUtc`, counts, week range, and diagnostic count. Check that `INVALID` has no `FACT` or `AGGREGATE` rows.
 
-Use the versioned [D3a scenario matrix](../../tests/d3a_scenario_matrix.json) for the expected status, diagnostic codes, fact count, aggregate count, and native test condition for all 30 scenarios. Configuration mutations are separate in [d3a_configuration_cases.json](../../tests/d3a_configuration_cases.json); the main harness runs all six in isolated workbook copies, records each result, and they must produce controlled `INVALID` diagnostics. They are not folded into the 30-case D2 oracle.
+Use the versioned [D3a scenario matrix](../../tests/d3a_scenario_matrix.json) for the expected status, diagnostic codes, fact count, aggregate count, and native test condition for all 30 scenarios. Configuration mutations are separate in [d3a_configuration_cases.json](../../tests/d3a_configuration_cases.json); the main harness runs all six in isolated workbook copies, records each result, and they must produce controlled `INVALID` diagnostics. They are not folded into the 30-case D2 oracle. S27 is routed to its dedicated native script below rather than duplicated in the product matrix run.
 
-For the automated Windows run, execute `scripts/run_d3a_native_validation.ps1` with a prepared workbook and a new output directory outside the checkout. The harness uses one open workbook and one physical load for baseline → update → invalid → recovery, requires a new `SnapshotId`/timestamp on every refresh, then runs every matrix case in isolated copies. It checks query formulas, the single physical load, status/severity/counts, actual KPI columns with numeric tolerance, null versus zero, all fact keys/values/lineage, Excel serial dates (including Date1904), and writes uniform CSV/JSON evidence. Relocation and repeated refresh are executable additional cases. Controlled interruption/recovery and S27 native discovery have explicit operator steps and remain `NOT RUN` until the operator records evidence; a missing mandatory result forces overall `NOT RUN`.
+For the automated Windows run, execute `scripts/run_d3a_native_validation.ps1` with a prepared workbook and a new output directory outside the checkout. The harness uses one open workbook and one physical load for baseline → update → invalid → recovery, requires a new `SnapshotId`/timestamp on every refresh, then runs matrix cases in isolated copies. It checks query formulas, the single physical load, status/severity/counts, actual KPI columns with numeric tolerance, null versus zero, all fact keys/values/lineage, Excel serial dates (including Date1904), and writes uniform CSV/JSON evidence. Relocation and repeated refresh are executable additional cases. Use `-ScenarioName S22-invalid-folder-configuration` (or another failed case) for a selective matrix retest; this skips the long sequence, six configuration mutations and additional refreshes. Controlled interruption/recovery and S27 native discovery have explicit operator steps and remain `NOT RUN` until the operator records evidence; a missing mandatory result forces overall `NOT RUN`.
 
 Repository/input preflight and each required sequence case are recorded even when they fail. A safe preflight failure is written as `d3a-native-preflight-error.json`; refresh failures write a case-specific error alongside the evidence. Never treat missing evidence as acceptance.
 
-Run `scripts/run_d3a_s27_native.ps1` separately for the isolated S27 native M gate. It creates a disposable workbook containing only the configuration, shared production discovery function and synthetic collision query; it does not add a product fact load. The result must show `AMBIGUOUS_EXPECTED_FILE` and no `MISSING_EXPECTED_FILE`.
+Run `scripts/run_d3a_s27_native.ps1` separately for the isolated S27 native M gate. It creates a disposable workbook containing only the configuration, shared production discovery function and synthetic collision query; it does not add a product fact load. The result must show `AMBIGUOUS_EXPECTED_FILE` and no `MISSING_EXPECTED_FILE`. The main matrix harness records S27 as a dedicated NOT RUN/manual gate and does not claim that its product matrix copy owns this result.
 
 Run the COM-free validator tests with `scripts/test_d3a_native_validation.ps1`. They mutate attainment, scrap-rate nulls, snapshot identity, dates, scenario lookup, diagnostic codes and counts; each mutation must be rejected. This Linux environment has no PowerShell/Excel COM, so those tests are reported `NOT RUN` here rather than being represented as PASS.
+
+Saved snapshot evidence can be revalidated without Excel Desktop:
+
+```powershell
+pwsh .\scripts\validate_d3a_snapshot.ps1 `
+  -SnapshotPath "C:\ETLens\evidence\native-date-validation\D3a-native-...\matrix\01-S01-baseline\snapshot-S01-baseline.json" `
+  -ScenarioName "S01-baseline" `
+  -OutputPath "C:\ETLens\evidence\snapshot-revalidation.json"
+```
+
+Use the same command with `S22-invalid-folder-configuration` or another failed scenario for a targeted saved-evidence check. The tool uses the independent matrix/oracle and reports `NativeExcel = NOT RUN`; it never opens Excel or changes evidence.
+
+For S22, the harness points `SourceFolder` at an intentionally unavailable path and captures any pre-existing table identity before refresh. A returned snapshot with the same identity is rejected as stale rather than accepted as the S22 result; a fresh `INVALID_FOLDER_CONFIGURATION` snapshot must be observed.
 
 ## Native date representation gate
 
@@ -68,6 +81,10 @@ The provider may return an Excel `WeekStart` cell as a numeric serial when `Exce
 The expected native outcomes are: `46349 -> 2026-11-23`; midnight datetime PASS; non-midnight/fractional values `DATE_HAS_TIME`; numeric or invalid text `INVALID_TYPE`; blank `NULL_VALUE`; non-Monday `NON_MONDAY_DATE`; reserved/out-of-range serials `INVALID_TYPE`. Any mismatch, Formula.Firewall error, privacy prompt, stale snapshot or unexpected FACT publication is a FAIL/NOT RUN and must not be bypassed by changing global privacy settings.
 
 The first D3c gate is `scripts/preflight_d3a_windows.ps1`. It verifies Windows/PowerShell/path identity, repository SHA and M-source hashes without instantiating Excel COM or changing the repository. Only after this preflight reports PASS should the operator run the builder, native matrix and manual interruption gates.
+
+### SHA-256 evidence interpretation
+
+`MSourceSHA256` in operator evidence is the byte hash of the repository `.m` source files captured by preflight. It is not a hash of the workbook binary or an Excel COM `Query.Formula` string. Excel may normalize CRLF to LF and omit a terminal newline during formula round-trip, so a report containing embedded-formula lengths or normalized comparison status can differ from a source-file SHA without indicating source drift. Compare the repository SHA, source-file path and formula comparison status together; treat a same-file SHA mismatch as drift, but do not infer drift from Excel's normalized formula text alone.
 
 ## Native evidence package
 

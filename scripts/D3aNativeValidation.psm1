@@ -234,4 +234,4 @@ function Assert-Snapshot {
     }
 }
 
-Export-ModuleMember -Function Convert-ComVector,Get-RecordValue,Normalize-ExcelDate,Get-CodeSet,Compare-StringSets,Assert-NullableNumber,Assert-KpiOracle,Get-SnapshotIdentity,Assert-Snapshot
+Export-ModuleMember -Function Convert-ComVector,Get-RecordValue,Normalize-ExcelDate,Get-CodeSet,Compare-StringSets,Assert-NullableNumber,Assert-NonNegativeInteger,Assert-KpiOracle,Get-SnapshotIdentity,Assert-Snapshot
