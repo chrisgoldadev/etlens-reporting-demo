@@ -9,6 +9,8 @@ D3a provides versioned Power Query M sources, a single tagged snapshot contract,
 ```text
 cfg_Settings  +  cfg_Plants
        |              |
+       |      src_SourceFolder  (local workbook reads + Folder.Contents)
+       |              |
        +-------> fn_DiscoverExpectedFiles -> stg_SourceFiles
                         |
                  fn_ReadOperations
@@ -35,9 +37,11 @@ The technical workbook must contain these editable Excel Tables:
 
 `SourceFolder` is supplied at operator time. No developer or machine-specific path is committed. Discovery is direct-level only through `Folder.Contents`; subfolders are not traversed. The plant roster is fixed to exactly `A/plant-a.xlsx`, `B/plant-b.xlsx`, and `C/plant-c.xlsx` (filename comparison is case-insensitive). `cfg_Plants` is checked against that roster and any missing, duplicate, malformed or unexpected row makes the evaluation `INVALID`; it is never deduplicated or silently replaced. `cfg_Settings` requires one text value for each of `SourceFolder`, `TargetAttainment`, `TargetScrap`, and `TimestampZone=UTC`; missing and duplicate keys are controlled configuration errors.
 
+`src_SourceFolder` is the Formula Firewall source-access boundary. It has no Power Query query dependencies: it reads the two operator-owned tables locally with `Excel.CurrentWorkbook`, repeats only the configuration-usability gate needed before source access, and calls `Folder.Contents` only when that gate is valid. `stg_SourceFiles` consumes its returned direct contents and composes the already-versioned configuration diagnostics and discovery result. This keeps direct source access separate from downstream query composition without disabling privacy levels, Fast Combine or any Trust Center setting.
+
 ## Extraction and validation
 
-`stg_SourceFiles` filters direct children by exact expected filename after case normalization. It preserves the actual filename as `SourceFile`, ignores `~$` locks and unrelated files without opening them, records informational diagnostics, and rejects missing or colliding expected names.
+`stg_SourceFiles` filters the direct children returned by `src_SourceFolder` by exact expected filename after case normalization. It preserves the actual filename as `SourceFile`, ignores `~$` locks and unrelated files without opening them, records informational diagnostics, and rejects missing or colliding expected names.
 
 `fn_DiscoverExpectedFiles` is the shared case-normalizing/grouping function. Production passes the direct `Folder.Contents` table; the isolated native S27 query passes a synthetic table containing two case-colliding names. This proves `AMBIGUOUS_EXPECTED_FILE` without a secondary `MISSING_EXPECTED_FILE`. `fn_ReadOperations` calls `Excel.Workbook` and selects `Kind = "Table"` and `Item = "Operations"` across all workbook sheets. It works when the table is on an inactive worksheet, including the D2 `B3:F7` fixture, and does not use a worksheet name or an A1 assumption. The table's declared range supplies the rows. Required columns may be reordered; extras are logged as `INFO_EXTRA_COLUMNS`.
 
@@ -101,3 +105,7 @@ The Cloud environment is Linux, so this harness is deliberately not run by D3a/C
 ## Execution boundary
 
 The current Cloud environment is Linux and has no Microsoft 365 Excel Desktop, native Power Query engine, or Windows COM surface. Therefore D3a provides source M and preparation tooling only. Native query evaluation, load verification, Refresh All, error recovery, and cache-failure behavior remain **NOT RUN** and require a separate operator run in D3c/D5.
+
+## Formula Firewall retest
+
+The source-access boundary is statically and COM-free validated, but Formula Firewall compatibility is a native Excel gate. On the target Windows Excel Desktop build, run the preparation script, set `cfg_Settings.SourceFolder` to a relocated source folder, and refresh the workbook with the normal privacy settings unchanged. Confirm that `src_SourceFolder` evaluates `Folder.Contents` without a Formula.Firewall error, that `stg_SourceFiles` completes discovery, and that only `fact_Operations` is physically loaded. Then run `scripts/run_d3a_native_validation.ps1` and retain the evidence directory outside the repository. A Formula.Firewall error, privacy prompt, or missing snapshot is **NOT RUN/FAIL**, not a reason to enable Fast Combine or change Trust Center policy.

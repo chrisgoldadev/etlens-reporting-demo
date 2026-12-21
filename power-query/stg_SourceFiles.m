@@ -1,5 +1,6 @@
-// Direct-folder discovery. Folder.Contents is intentionally used instead of
-// Folder.Files so subfolders are never traversed or opened.
+// Downstream discovery/composition over the isolated source-access boundary.
+// src_SourceFolder owns the only direct Folder.Contents access so this query
+// does not combine a data source with references to configuration queries.
 let
     EmptyFiles = #table({"SourceFile", "NormalizedFileName", "ExpectedPlant", "Content"}, {}),
     EmptyDiagnostics = #table(
@@ -8,32 +9,23 @@ let
     ),
     Diagnostic = (severity as text, code as text, sourceFile as nullable text, plant as nullable text, message as text) as record =>
         [Severity = severity, Code = code, SourceFile = sourceFile, Plant = plant, WeekStart = null, RowReference = null, Message = message],
+    SourceAccess = src_SourceFolder,
     PlantConfig = cfg_Plants,
     SettingsConfig = cfg_Settings,
     Plants = PlantConfig[Plants],
     ExpectedNames = Plants[NormalizedFileName],
-    SourceFolder = SettingsConfig[SourceFolder],
     ConfigurationDiagnostics = Table.Combine({PlantConfig[Diagnostics], SettingsConfig[Diagnostics]}),
     ConfigurationHasErrors = Table.RowCount(Table.SelectRows(ConfigurationDiagnostics, each [Severity] = "ERROR")) > 0,
-    FolderResult = if ConfigurationHasErrors or SourceFolder = null or Text.Trim(SourceFolder) = "" then null else try Folder.Contents(SourceFolder),
-    FolderEnumerationFailed = if FolderResult = null then true else FolderResult[HasError],
+    DirectContents = SourceAccess[Contents],
+    FolderEnumerationFailed = SourceAccess[FolderEnumerationFailed],
     DiscoveryAvailable = if ConfigurationHasErrors then false else if FolderEnumerationFailed then false else true,
     FolderError =
         if ConfigurationHasErrors then
             EmptyDiagnostics
-        else if FolderResult = null then
-            #table(Table.ColumnNames(EmptyDiagnostics), {Record.FieldValues(Diagnostic("ERROR", "INVALID_FOLDER_CONFIGURATION", null, null, "The configured source folder is empty or unavailable."))})
-        else if FolderResult[HasError] then
+        else if FolderEnumerationFailed then
             #table(Table.ColumnNames(EmptyDiagnostics), {Record.FieldValues(Diagnostic("ERROR", "INVALID_FOLDER_CONFIGURATION", null, null, "The configured source folder could not be enumerated."))})
         else
             EmptyDiagnostics,
-    DirectContents =
-        if FolderResult = null then
-            #table({"Name", "Content"}, {})
-        else if FolderResult[HasError] then
-            #table({"Name", "Content"}, {})
-        else
-            FolderResult[Value],
     Discovery = if DiscoveryAvailable then fn_DiscoverExpectedFiles(DirectContents, Plants) else [Files = Table.FromRecords({}, Table.ColumnNames(EmptyFiles)), Diagnostics = EmptyDiagnostics, Status = "INVALID"],
     Diagnostics = Table.Combine({ConfigurationDiagnostics, FolderError, Discovery[Diagnostics]}),
     Result = [

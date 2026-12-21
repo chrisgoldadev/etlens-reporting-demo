@@ -289,6 +289,25 @@ def test_s22_and_configuration_precedence_gate_secondary_discovery_diagnostics()
     }
 
 
+def test_cr_d3_05_source_access_boundary_isolated_from_query_composition() -> None:
+    manifest = load_manifest()
+    source_entry = next(item for item in manifest["query_order"] if item["name"] == "src_SourceFolder")
+    staging_entry = next(item for item in manifest["query_order"] if item["name"] == "stg_SourceFiles")
+    source = (POWER_QUERY_DIR / "src_SourceFolder.m").read_text(encoding="utf-8")
+    staging = (POWER_QUERY_DIR / "stg_SourceFiles.m").read_text(encoding="utf-8")
+
+    assert source_entry["dependencies"] == []
+    assert "Excel.CurrentWorkbook" in source
+    assert "Folder.Contents" in source
+    assert "= cfg_Settings" not in source
+    assert "= cfg_Plants" not in source
+    assert not re.search(r"\b(?:fn_|stg_|dq_|fact_|agg_|rpt_)[A-Za-z0-9_]*\s*=", source)
+    assert "src_SourceFolder" in staging_entry["dependencies"]
+    assert "SourceAccess = src_SourceFolder" in staging
+    assert "Folder.Contents(" not in staging
+    assert "fn_DiscoverExpectedFiles(DirectContents, Plants)" in staging
+
+
 def test_windows_preflight_is_a_non_com_first_gate() -> None:
     script = (REPOSITORY_ROOT / "scripts" / "preflight_d3a_windows.ps1").read_text(encoding="utf-8")
     assert "D3c-Windows-preflight" in script

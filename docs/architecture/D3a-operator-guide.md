@@ -34,8 +34,9 @@ Use this path when the COM load is unavailable or produces an Office-version-spe
 3. On `PlantConfig`, format both columns as **Text**, then create `cfg_Plants` with rows `A/plant-a.xlsx`, `B/plant-b.xlsx`, and `C/plant-c.xlsx`.
 4. Open the existing queries in the prepared workbook. If the preparation utility could not add them, create only the missing queries from `power-query/` in the order listed by `power-query/manifest.json`; do not create duplicates or alter query names.
 5. Keep all queries connection-only except `fact_Operations`. Load `fact_Operations` to a table on a `Snapshot` sheet. Do not create a separate independent load for facts or status.
-6. Disable background refresh where supported. Run `Refresh All` in the foreground and wait for completion.
-7. Check the `STATUS` row, `SnapshotId`, `EvaluationTimestampUtc`, counts, week range, and diagnostic count. Check that `INVALID` has no `FACT` or `AGGREGATE` rows.
+6. Leave Excel privacy levels and Trust Center defaults unchanged. Refresh once and confirm that `src_SourceFolder` evaluates without a Formula.Firewall error before continuing.
+7. Disable background refresh where supported. Run `Refresh All` in the foreground and wait for completion.
+8. Check the `STATUS` row, `SnapshotId`, `EvaluationTimestampUtc`, counts, week range, and diagnostic count. Check that `INVALID` has no `FACT` or `AGGREGATE` rows.
 
 Use the versioned [D3a scenario matrix](../../tests/d3a_scenario_matrix.json) for the expected status, diagnostic codes, fact count, aggregate count, and native test condition for all 30 scenarios. Configuration mutations are separate in [d3a_configuration_cases.json](../../tests/d3a_configuration_cases.json); the main harness runs all six in isolated workbook copies, records each result, and they must produce controlled `INVALID` diagnostics. They are not folded into the 30-case D2 oracle.
 

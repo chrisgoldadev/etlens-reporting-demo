@@ -18,6 +18,7 @@ This project is not a client engagement and does not contain employer data or so
 - [D2 machine-readable expected results](tests/expected_results.json)
 - [D2 independent XLSX contract tests](tests/test_d2_fixtures.py)
 - [D3a Power Query architecture](docs/architecture/D3a-power-query-engine.md)
+- [D3a Formula Firewall source boundary](power-query/src_SourceFolder.m)
 - [D3a output contract](docs/architecture/D3a-output-contract.md)
 - [D3a Windows operator preparation guide](docs/architecture/D3a-operator-guide.md)
 - [D3a native Windows validation harness](scripts/run_d3a_native_validation.ps1)
