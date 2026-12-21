@@ -374,7 +374,12 @@ try {
     Set-WorkbookName $workbook "WeeklyAttainmentTarget" '=Weekly!$I$5#'
     Set-WorkbookName $workbook "WeeklyScrap" '=Weekly!$H$5#'
     Set-WorkbookName $workbook "WeeklyScrapTarget" '=Weekly!$J$5#'
-    Set-WorkbookName $workbook "WeekOptions" '=VSTACK("Latest available week",Weekly!$A$5#)'
+    # Excel COM accepts the workbook name reliably when it points to a
+    # worksheet spill range rather than embedding VSTACK directly in Names.Add.
+    $weekly.Range("AA5:AA1000").ClearContents()
+    Set-Formula $weekly.Range("AA5") '=VSTACK("Latest available week",A5#)'
+    $weekly.Columns.Item(27).Hidden = $true
+    Set-WorkbookName $workbook "WeekOptions" '=Weekly!$AA$5#'
     Set-WorkbookName $workbook "SelectedWeek" '=IF(Dashboard!$B$7="Latest available week",IFERROR(MAX(FILTER(Weekly!$A$5#,Weekly!$A$5#<>"")),""),IFERROR(Dashboard!$B$7,""))'
 
     # Quality is sourced from the STATUS and DIAGNOSTIC rows in the same table.

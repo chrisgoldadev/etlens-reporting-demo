@@ -65,7 +65,10 @@ def test_d4_documentation_keeps_native_excel_as_an_explicit_operator_gate() -> N
 def test_d4_corrections_keep_snapshot_hidden_and_data_fact_only() -> None:
     text = BUILDER.read_text(encoding="utf-8")
     assert "[AllowEmptyString()]" in text
-    assert 'Set-WorkbookName $workbook "WeekOptions" \'=VSTACK("Latest available week",Weekly!$A$5#)\'' in text
+    assert 'Set-Formula $weekly.Range("AA5") \'=VSTACK("Latest available week",A5#)\'' in text
+    assert 'Set-WorkbookName $workbook "WeekOptions" \'=Weekly!$AA$5#\'' in text
+    assert 'Set-WorkbookName $workbook "WeekOptions" \'=VSTACK' not in text
+    assert '$weekly.Columns.Item(27).Hidden = $true' in text
     assert 'Set-WorkbookName $workbook "SelectedWeek"' in text
     assert 'Set-MergedText $quality "F13:M16"' in text
     assert 'Set-MergedText $dataView "A1:AE1"' in text
