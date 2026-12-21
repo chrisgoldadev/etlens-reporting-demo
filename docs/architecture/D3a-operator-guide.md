@@ -59,7 +59,25 @@ pwsh .\scripts\validate_d3a_snapshot.ps1 `
 
 Use the same command with `S22-invalid-folder-configuration` or another failed scenario for a targeted saved-evidence check. The tool uses the independent matrix/oracle and reports `NativeExcel = NOT RUN`; it never opens Excel or changes evidence.
 
+JSON snapshots are read through `ConvertFrom-JsonPreservingDates`. PowerShell 7.5 or later uses `ConvertFrom-Json -DateKind String`, preserving the original UTC timestamp text. Windows PowerShell 5.1 uses `System.Web.Extensions`/`JavaScriptSerializer` as a compatibility fallback. Other versions without either capability fail closed with an upgrade instruction; they do not accept an automatically converted `DateTime` as evidence. CSV snapshots continue to use `Import-Csv`, so the JSON and CSV regression case must produce identical snapshot identity and validation results.
+
 For S22, the harness points `SourceFolder` at an intentionally unavailable path and captures any pre-existing table identity before refresh. A returned snapshot with the same identity is rejected as stale rather than accepted as the S22 result; a fresh `INVALID_FOLDER_CONFIGURATION` snapshot must be observed.
+
+## Short D3 operator gate
+
+After the workbook has been prepared, run one package for the remaining D3 native gates:
+
+```powershell
+pwsh .\scripts\run_d3a_d3_operator_gate.ps1 `
+  -WorkbookTemplate "C:\ETLens\evidence\ETLens_D3a_Technical.xlsx" `
+  -OutputDirectory "C:\ETLens\evidence\d3-final-gate"
+```
+
+The package runs Windows preflight, S22, the six configuration mutations and the dedicated S27 test. It does not repeat S09A/B, S10A/B or the full product matrix. A PASS requires S22 to publish a fresh `INVALID` snapshot with `INVALID_FOLDER_CONFIGURATION`, zero FACT/AGGREGATE rows, all six configuration cases to be controlled `INVALID`, and S27 to report `AMBIGUOUS_EXPECTED_FILE` without `MISSING_EXPECTED_FILE`. Keep the output directory outside the checkout.
+
+## Updating an existing technical workbook
+
+To update an already prepared workbook without rebuilding it, make a private copy, open Power Query Editor, open the existing `cfg_Plants` query, and replace only its Advanced Editor formula with the current contents of `power-query/cfg_Plants.m`. Keep the query name, connection-only state and workbook load plan unchanged; do not recreate the workbook or other queries. Save, reopen and run Refresh All. Confirm that the fixed A/B/C roster remains valid and that the duplicate-plant-key mutation returns `DUPLICATE_PLANT_CONFIGURATION` before running the short operator gate.
 
 ## Native date representation gate
 

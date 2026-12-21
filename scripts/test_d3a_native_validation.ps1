@@ -49,6 +49,45 @@ function Expect-Fail {
 
 $cases = [System.Collections.Generic.List[object]]::new()
 $good = New-SnapshotRecords "S01-baseline"
+$jsonCsvStatus = "PASS"
+$jsonCsvReason = "JSON and CSV preserved the same snapshot identity and validation result."
+$jsonCsvRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("etlens-json-csv-" + [guid]::NewGuid().ToString("N"))
+try {
+    New-Item -ItemType Directory -Path $jsonCsvRoot | Out-Null
+    $snapshotColumns = @("RecordType", "SnapshotId", "EvaluationTimestampUtc", "Status", "Severity", "Code", "SourceFile", "SourceRow", "Plant", "WeekStart", "PlannedUnits", "ProducedUnits", "ScrapUnits", "GoodUnits", "MetricScope", "PlannedTotal", "ProducedTotal", "ScrapTotal", "GoodTotal", "Attainment", "ScrapRate", "FileCount", "RowCount", "WeekCount", "DiagnosticCount", "ErrorCount", "WarningCount")
+    $uniformGood = @($good | ForEach-Object {
+        $row = [ordered]@{}
+        foreach ($column in $snapshotColumns) { $row[$column] = Get-RecordValue $_ $column }
+        [pscustomobject]$row
+    })
+    $jsonPath = Join-Path $jsonCsvRoot "snapshot.json"
+    $csvPath = Join-Path $jsonCsvRoot "snapshot.csv"
+    $uniformGood | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $jsonPath -Encoding UTF8
+    $uniformGood | Export-Csv -LiteralPath $csvPath -NoTypeInformation -Encoding UTF8
+    $jsonRecords = @(ConvertFrom-JsonPreservingDates (Get-Content -LiteralPath $jsonPath -Raw -Encoding UTF8))
+    $csvRecords = @(Import-Csv -LiteralPath $csvPath)
+    $jsonCheck = Assert-Snapshot $jsonRecords $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline"
+    $csvCheck = Assert-Snapshot $csvRecords $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline"
+    $jsonTimestamp = Get-RecordValue ($jsonRecords | Select-Object -First 1) "EvaluationTimestampUtc"
+    if ($jsonTimestamp -isnot [string]) { throw "JSON timestamp was automatically converted from its original string representation." }
+    $dateKindAvailable = (Get-Command ConvertFrom-Json -CommandType Cmdlet).Parameters.ContainsKey("DateKind")
+    $jsonCsvReason = "JSON and CSV preserved the same snapshot identity and validation result; PowerShell=$($PSVersionTable.PSVersion); DateKindParameter=$dateKindAvailable."
+    if ($jsonCheck.SnapshotId -ne $csvCheck.SnapshotId -or
+        $jsonCheck.EvaluationTimestampUtc -ne $csvCheck.EvaluationTimestampUtc -or
+        $jsonCheck.FactRows -ne $csvCheck.FactRows -or
+        $jsonCheck.AggregateRows -ne $csvCheck.AggregateRows -or
+        $jsonCheck.ActualStatus -ne $csvCheck.ActualStatus) {
+        throw "JSON and CSV snapshot validation results differ."
+    }
+}
+catch {
+    $jsonCsvStatus = "FAIL"
+    $jsonCsvReason = $_.Exception.Message
+}
+finally {
+    Remove-Item -LiteralPath $jsonCsvRoot -Recurse -Force -ErrorAction SilentlyContinue
+}
+$cases.Add([pscustomobject]@{ Case = "json-csv-timestamp-consistency"; Status = $jsonCsvStatus; Reason = $jsonCsvReason })
 $baselineStatus = "PASS"
 try { Assert-Snapshot $good $matrixByName["S01-baseline"] $oracle.scenarios."S01-baseline" } catch { $baselineStatus = "FAIL" }
 $cases.Add([pscustomobject]@{ Case = "valid-baseline"; Status = $baselineStatus; Reason = "Independent baseline oracle." })

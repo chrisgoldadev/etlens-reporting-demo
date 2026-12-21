@@ -32,7 +32,7 @@ if ([System.IO.Path]::GetExtension($snapshot) -ieq ".csv") {
     $records = @(Import-Csv -LiteralPath $snapshot)
 }
 else {
-    $loaded = Get-Content -LiteralPath $snapshot -Raw -Encoding UTF8 | ConvertFrom-Json
+    $loaded = ConvertFrom-JsonPreservingDates (Get-Content -LiteralPath $snapshot -Raw -Encoding UTF8)
     $hasRecordsProperty = $null -ne $loaded -and $null -ne $loaded.PSObject.Properties["Records"]
     $records = if ($hasRecordsProperty) { @($loaded.Records) } else { @($loaded) }
 }

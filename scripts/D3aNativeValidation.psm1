@@ -32,6 +32,42 @@ function Get-RecordValue {
     return $null
 }
 
+function ConvertTo-PreservedJsonObject {
+    param([object]$Value)
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [System.Collections.IDictionary]) {
+        $result = [ordered]@{}
+        foreach ($key in $Value.Keys) { $result[[string]$key] = ConvertTo-PreservedJsonObject $Value[$key] }
+        return [pscustomobject]$result
+    }
+    if ($Value -is [System.Collections.IList] -and $Value -isnot [string]) {
+        $items = @($Value | ForEach-Object { ConvertTo-PreservedJsonObject $_ })
+        return $items
+    }
+    return $Value
+}
+
+function ConvertFrom-JsonPreservingDates {
+    param([Parameter(Mandatory = $true)][string]$Json)
+    $convertCommand = Get-Command ConvertFrom-Json -CommandType Cmdlet -ErrorAction Stop
+    if ($convertCommand.Parameters.ContainsKey("DateKind")) {
+        # PowerShell 7.5+; retain the exact UTC string instead of creating a
+        # DateTime/DateTimeOffset during JSON deserialization.
+        return ConvertFrom-Json -InputObject $Json -DateKind String
+    }
+
+    # Windows PowerShell 5.1 has no -DateKind. JavaScriptSerializer keeps ISO
+    # timestamp strings as strings, so it is the compatible fail-closed path.
+    try {
+        Add-Type -AssemblyName System.Web.Extensions -ErrorAction Stop
+        $serializer = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+        return ConvertTo-PreservedJsonObject ($serializer.DeserializeObject($Json))
+    }
+    catch {
+        throw "JSON timestamp preservation requires PowerShell 7.5+ (-DateKind String) or Windows PowerShell with System.Web.Extensions. $($_.Exception.Message)"
+    }
+}
+
 function Normalize-ExcelDate {
     param([object]$Value, [bool]$Date1904 = $false)
     if ($null -eq $Value -or $Value -is [System.DBNull]) { return $null }
@@ -234,4 +270,4 @@ function Assert-Snapshot {
     }
 }
 
-Export-ModuleMember -Function Convert-ComVector,Get-RecordValue,Normalize-ExcelDate,Get-CodeSet,Compare-StringSets,Assert-NullableNumber,Assert-NonNegativeInteger,Assert-KpiOracle,Get-SnapshotIdentity,Assert-Snapshot
+Export-ModuleMember -Function Convert-ComVector,Get-RecordValue,ConvertFrom-JsonPreservingDates,Normalize-ExcelDate,Get-CodeSet,Compare-StringSets,Assert-NullableNumber,Assert-NonNegativeInteger,Assert-KpiOracle,Get-SnapshotIdentity,Assert-Snapshot

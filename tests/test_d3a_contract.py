@@ -14,6 +14,7 @@ MATRIX_PATH = REPOSITORY_ROOT / "tests" / "d3a_scenario_matrix.json"
 KPI_PATH = REPOSITORY_ROOT / "tests" / "d3a_expected_kpis.json"
 OPERATOR_SCRIPT = REPOSITORY_ROOT / "scripts" / "build_technical_workbook.ps1"
 NATIVE_OPERATOR_SCRIPT = REPOSITORY_ROOT / "scripts" / "run_d3a_native_validation.ps1"
+D3_OPERATOR_GATE = REPOSITORY_ROOT / "scripts" / "run_d3a_d3_operator_gate.ps1"
 OPERATOR_CASES = REPOSITORY_ROOT / "tests" / "d3a_operator_cases.json"
 CONFIGURATION_CASES = REPOSITORY_ROOT / "tests" / "d3a_configuration_cases.json"
 NATIVE_ORACLE = REPOSITORY_ROOT / "tests" / "d3a_native_kpi_oracle.json"
@@ -328,12 +329,18 @@ def test_d3a_operator_revalidation_and_selective_retest_paths_are_available() ->
     harness = (REPOSITORY_ROOT / "scripts" / "run_d3a_native_validation.ps1").read_text(encoding="utf-8")
     snapshot = (REPOSITORY_ROOT / "scripts" / "validate_d3a_snapshot.ps1").read_text(encoding="utf-8")
     guide = (REPOSITORY_ROOT / "docs/architecture/D3a-operator-guide.md").read_text(encoding="utf-8")
-    for token in ("ScenarioName", "scenarioOnly", "Get-ExistingSnapshotIdentity", "S27-case-insensitive-duplicate", "run_d3a_s27_native.ps1"):
+    gate = D3_OPERATOR_GATE.read_text(encoding="utf-8")
+    module = (REPOSITORY_ROOT / "scripts" / "D3aNativeValidation.psm1").read_text(encoding="utf-8")
+    for token in ("ScenarioName", "scenarioOnly", "ConfigurationOnly", "Get-ExistingSnapshotIdentity", "S27-case-insensitive-duplicate", "run_d3a_s27_native.ps1"):
         assert token in harness
+    for token in ("ConvertFrom-JsonPreservingDates", "DateKind", "JavaScriptSerializer"):
+        assert token in module
     for token in ("SnapshotPath", "ScenarioName", "Assert-Snapshot", "NativeExcel = \"NOT RUN\"", "Import-Csv"):
         assert token in snapshot
-    for token in ("validate_d3a_snapshot.ps1", "-ScenarioName S22-invalid-folder-configuration", "MSourceSHA256", "normalized formula text"):
+    for token in ("validate_d3a_snapshot.ps1", "-ScenarioName S22-invalid-folder-configuration", "MSourceSHA256", "normalized formula text", "Short D3 operator gate", "cfg_Plants"):
         assert token in guide
+    for token in ("s22-invalid-folder", "ConfigurationOnly", "six", "Assert-S22Result", "Assert-ConfigurationResults", "Assert-S27Result"):
+        assert token in gate
 
 
 def test_duplicate_plant_key_diagnostic_is_explicit() -> None:

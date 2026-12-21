@@ -18,7 +18,11 @@ param(
     # When supplied, rerun only these matrix scenarios and skip the long
     # sequence, configuration mutations and additional refresh cases.
     [Alias("Scenario")]
-    [string[]]$ScenarioName
+    [string[]]$ScenarioName,
+
+    # Run only the six isolated configuration mutations. This is intended for
+    # the short D3 operator gate and avoids repeating the product matrix.
+    [switch]$ConfigurationOnly
 )
 
 # D3a native operator harness. Run this only on Windows with Microsoft 365
@@ -407,7 +411,8 @@ try {
     $unknownScenarios = @($requestedScenarios | Where-Object { $knownScenarioNames -notcontains $_ })
     if ($unknownScenarios.Count -gt 0) { throw "Unknown scenario name(s): $($unknownScenarios -join ', ')." }
     $scenarioOnly = $requestedScenarios.Count -gt 0
-    $selectedScenarios = if ($scenarioOnly) { @($matrix.scenarios | Where-Object { $requestedScenarios -contains [string]$_.scenario }) } else { @($matrix.scenarios) }
+    if ($ConfigurationOnly -and $scenarioOnly) { throw "ConfigurationOnly cannot be combined with ScenarioName." }
+    $selectedScenarios = if ($scenarioOnly) { @($matrix.scenarios | Where-Object { $requestedScenarios -contains [string]$_.scenario }) } elseif ($ConfigurationOnly) { @() } else { @($matrix.scenarios) }
     $matrixScenarios = @($selectedScenarios | Where-Object { $_.scenario -ne "S27-case-insensitive-duplicate" })
     $repoSha = (git -C $repo rev-parse HEAD 2>$null)
     $caseIndex = 0
@@ -434,8 +439,10 @@ try {
 
     if ($null -eq $excel) {
         if (-not $scenarioOnly) {
+            if (-not $ConfigurationOnly) {
             $sequenceIndex = 0
             foreach ($sequenceName in $sequenceNames) { $sequenceIndex++; Add-NotRunResult "sequence" $sequenceIndex $sequenceName ("sequence-{0:D2}" -f $sequenceIndex) "Microsoft 365 Excel Desktop COM is unavailable." }
+            }
             $configurationIndex = 0
             foreach ($configurationCase in $configurationCases.cases) { $configurationIndex++; Add-NotRunResult "configuration" $configurationIndex $configurationCase.name $configurationCase.name "Microsoft 365 Excel Desktop COM is unavailable." }
         }
@@ -444,7 +451,7 @@ try {
     else {
         # Required sequence: one workbook and one physical load across all four
         # transitions, including a real recovery after INVALID.
-        if (-not $scenarioOnly) {
+        if (-not $scenarioOnly -and -not $ConfigurationOnly) {
             $sequenceBook = $null
             $sequenceIndex = 0
             try {
@@ -539,23 +546,25 @@ try {
             finally { if ($null -ne $book) { try { $book.Close($false) } catch { }; Release-ComObject $book } }
         }
 
-        # Relocation and repeated refresh run on one workbook/load.
-        $additionalRoot = Join-Path $runRoot "additional"
-        New-Item -ItemType Directory -Path $additionalRoot | Out-Null
-        $additionalBookPath = Copy-WorkbookTemplate $template (Join-Path $additionalRoot "ETLens_D3a_additional.xlsx")
-        $additionalBook = $excel.Workbooks.Open($additionalBookPath)
-        try {
-            Assert-QueryFormulas $additionalBook $manifest (Join-Path $repo "power-query")
-            Assert-PhysicalLoadPlan $additionalBook
-            $relocated = Copy-SafeScenarioSource (Join-Path (Join-Path $scenarioRoot "S01-baseline") "data") (Join-Path $additionalRoot "relocated-source")
-            $relocationScenario = $matrixByName["S01-baseline"]
-            $identity = $null
-            $relocationOutcome = Invoke-RefreshCase $additionalBook "additional" 1 "S01-baseline" "relocated-source" $relocated $relocationScenario $kpiOracle.scenarios."S01-baseline" $identity $RefreshObservationSeconds ([bool]$additionalBook.Date1904) $additionalRoot
-            $identity = Add-ResultAndReturn $relocationOutcome
-            $repeatOutcome = Invoke-RefreshCase $additionalBook "additional" 2 "S01-baseline" "repeated-refresh" $relocated $relocationScenario $kpiOracle.scenarios."S01-baseline" $identity $RefreshObservationSeconds ([bool]$additionalBook.Date1904) $additionalRoot
-            [void](Add-ResultAndReturn $repeatOutcome)
+        if (-not $ConfigurationOnly) {
+            # Relocation and repeated refresh run on one workbook/load.
+            $additionalRoot = Join-Path $runRoot "additional"
+            New-Item -ItemType Directory -Path $additionalRoot | Out-Null
+            $additionalBookPath = Copy-WorkbookTemplate $template (Join-Path $additionalRoot "ETLens_D3a_additional.xlsx")
+            $additionalBook = $excel.Workbooks.Open($additionalBookPath)
+            try {
+                Assert-QueryFormulas $additionalBook $manifest (Join-Path $repo "power-query")
+                Assert-PhysicalLoadPlan $additionalBook
+                $relocated = Copy-SafeScenarioSource (Join-Path (Join-Path $scenarioRoot "S01-baseline") "data") (Join-Path $additionalRoot "relocated-source")
+                $relocationScenario = $matrixByName["S01-baseline"]
+                $identity = $null
+                $relocationOutcome = Invoke-RefreshCase $additionalBook "additional" 1 "S01-baseline" "relocated-source" $relocated $relocationScenario $kpiOracle.scenarios."S01-baseline" $identity $RefreshObservationSeconds ([bool]$additionalBook.Date1904) $additionalRoot
+                $identity = Add-ResultAndReturn $relocationOutcome
+                $repeatOutcome = Invoke-RefreshCase $additionalBook "additional" 2 "S01-baseline" "repeated-refresh" $relocated $relocationScenario $kpiOracle.scenarios."S01-baseline" $identity $RefreshObservationSeconds ([bool]$additionalBook.Date1904) $additionalRoot
+                [void](Add-ResultAndReturn $repeatOutcome)
+            }
+            finally { try { $additionalBook.Close($false) } catch { }; Release-ComObject $additionalBook }
         }
-        finally { try { $additionalBook.Close($false) } catch { }; Release-ComObject $additionalBook }
         }
     }
 }
@@ -564,10 +573,13 @@ finally {
     [GC]::Collect(); [GC]::WaitForPendingFinalizers()
 }
 
-# Controlled interruption is intentionally a manual operator case: an Excel
-# cancel dialog cannot be safely automated without owning the user's session.
-$results.Add((New-Result "manual" 1 "" "controlled-interruption-and-recovery" "NOT RUN" "" 0 0 "" "" "" @() @() @() "Manual: cancel only the harness-created foreground refresh, record cache behavior, then run invalid -> baseline recovery. Never terminate Excel processes." $runRoot))
-$results.Add((New-Result "manual" 2 "S27-case-inspection" "S27-native-discovery" "NOT RUN" "" 0 0 "" "" "" @() @() @() "Run scripts/run_d3a_s27_native.ps1 separately; this dedicated gate owns S27 native discovery evidence." $runRoot))
+# Controlled interruption and S27 are manual gates for the full matrix run.
+# Selective S22 and configuration-only runs report only the requested work so
+# their exit code reflects that focused operator retest.
+if (-not $scenarioOnly -and -not $ConfigurationOnly) {
+    $results.Add((New-Result "manual" 1 "" "controlled-interruption-and-recovery" "NOT RUN" "" 0 0 "" "" "" @() @() @() "Manual: cancel only the harness-created foreground refresh, record cache behavior, then run invalid -> baseline recovery. Never terminate Excel processes." $runRoot))
+    $results.Add((New-Result "manual" 2 "S27-case-inspection" "S27-native-discovery" "NOT RUN" "" 0 0 "" "" "" @() @() @() "Run scripts/run_d3a_s27_native.ps1 separately; this dedicated gate owns S27 native discovery evidence." $runRoot))
+}
 
 $notRunCount = @($results | Where-Object { $_.NativeStatus -eq "NOT RUN" }).Count
 $failCount = @($results | Where-Object { $_.NativeStatus -eq "FAIL" }).Count
@@ -576,7 +588,8 @@ $summary = [ordered]@{
     RepositorySha = $repoSha
     ExcelVersion = $excelVersion
     WindowsVersion = $windowsVersion
-    SelectedScenarios = if ($scenarioOnly) { $requestedScenarios } else { "ALL" }
+    SelectedScenarios = if ($scenarioOnly) { $requestedScenarios } elseif ($ConfigurationOnly) { "CONFIGURATION_ONLY" } else { "ALL" }
+    ConfigurationOnly = [bool]$ConfigurationOnly
     MSourceSHA256 = $mSourceHashes
     NativeStatus = if ($failCount -gt 0) { "FAIL" } elseif ($notRunCount -gt 0) { "NOT RUN" } else { "PASS" }
     MandatoryManualCases = @("controlled-interruption-and-recovery", "S27-native-discovery")
