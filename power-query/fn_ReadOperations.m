@@ -111,22 +111,25 @@ let
                                                         SerialTry = if IsNumber then try Number.From(Candidate) else [HasError = true, Value = null],
                                                         Serial = if SerialTry[HasError] then null else SerialTry[Value],
                                                         FractionTry = if SerialTry[HasError] then [HasError = true, Value = null] else try Number.Mod(Serial, 1),
-                                                        RangeTry = if SerialTry[HasError] then [HasError = true, Value = false] else try Serial >= MinimumExcelSerial and Serial <= MaximumExcelSerial,
-                                                        Fractional = if FractionTry[HasError] then false else FractionTry[Value] <> 0,
-                                                        InRange = if RangeTry[HasError] then false else RangeTry[Value],
+                                                        FiniteTry = if SerialTry[HasError] then [HasError = true, Value = false] else try Number.Abs(Serial) <= 1E+308,
+                                                        Finite = if FiniteTry[HasError] then false else if Value.Is(FiniteTry[Value], type logical) then FiniteTry[Value] else false,
+                                                        RangeTry = if SerialTry[HasError] or not Finite then [HasError = true, Value = false] else try Serial >= MinimumExcelSerial and Serial <= MaximumExcelSerial,
+                                                        FractionalTry = if FractionTry[HasError] then [HasError = true, Value = false] else try FractionTry[Value] <> 0,
+                                                        Fractional = if FractionalTry[HasError] then false else if Value.Is(FractionalTry[Value], type logical) then FractionalTry[Value] else false,
+                                                        InRange = if RangeTry[HasError] then false else if Value.Is(RangeTry[Value], type logical) then RangeTry[Value] else false,
                                                         ReservedSerial = if SerialTry[HasError] then false else Serial = 60,
                                                         WholeDateSerial = if SerialTry[HasError] then null else if ReservedSerial then null else if Serial < 60 then Serial + 1 else Serial,
                                                         SerialDateTry = if not IsNumber or SerialTry[HasError] or FractionTry[HasError] or not InRange or Fractional or ReservedSerial then [HasError = true, Value = null] else try Date.AddDays(Excel1900Origin, WholeDateSerial),
                                                         SerialDate = if SerialDateTry[HasError] then null else SerialDateTry[Value],
                                                         SerialCode =
                                                             if not IsNumber then TypedCode
-                                                            else if SerialTry[HasError] or FractionTry[HasError] or not InRange or ReservedSerial or SerialDateTry[HasError] then "INVALID_TYPE"
+                                                            else if SerialTry[HasError] or not Finite or FractionTry[HasError] or not InRange or ReservedSerial or SerialDateTry[HasError] then "INVALID_TYPE"
                                                             else if Fractional then "DATE_HAS_TIME"
                                                             else if Date.DayOfWeek(SerialDate, Day.Monday) <> 0 then "NON_MONDAY_DATE"
                                                             else null,
                                                         SerialMessage =
                                                             if not IsNumber then TypedMessage
-                                                            else if SerialTry[HasError] or FractionTry[HasError] or not InRange or ReservedSerial or SerialDateTry[HasError] then columnName & " has an unsupported or out-of-range Excel " & SupportedExcelDateSystem & " serial (observed type number)."
+                                                            else if SerialTry[HasError] or not Finite or FractionTry[HasError] or not InRange or ReservedSerial or SerialDateTry[HasError] then columnName & " has a non-finite, unsupported or out-of-range Excel " & SupportedExcelDateSystem & " serial (observed type number)."
                                                             else if Fractional then columnName & " has a fractional Excel " & SupportedExcelDateSystem & " serial date (observed type number)."
                                                             else if SerialCode = "NON_MONDAY_DATE" then columnName & " is not a Monday after Excel " & SupportedExcelDateSystem & " serial normalization (observed type number)."
                                                             else null,

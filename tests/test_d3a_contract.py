@@ -326,7 +326,7 @@ def test_cr_d3_06_date_representation_contract_is_explicit_and_fail_closed() -> 
     assert baseline["raw_value"] == 46349
     assert baseline["expected_date"] == "2026-11-23"
     assert baseline["expected_code"] is None
-    for token in ("SupportedExcelDateSystem", "Excel1900Origin", "MinimumExcelSerial", "MaximumExcelSerial", "Date.AddDays", "DATE_HAS_TIME", "NON_MONDAY_DATE", "ReservedSerial", "RowErrorMessages", "observed type", "List.Zip"):
+    for token in ("SupportedExcelDateSystem", "Excel1900Origin", "MinimumExcelSerial", "MaximumExcelSerial", "Date.AddDays", "DATE_HAS_TIME", "NON_MONDAY_DATE", "ReservedSerial", "FiniteTry", "Number.Abs", "RowErrorMessages", "observed type", "List.Zip"):
         assert token in reader
     assert "Date1904" not in reader
     assert "Number.FromText" not in reader
