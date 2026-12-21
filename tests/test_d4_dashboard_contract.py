@@ -73,3 +73,14 @@ def test_d4_corrections_keep_snapshot_hidden_and_data_fact_only() -> None:
     assert '$factFilter = $factTableName + \'[RecordType]="FACT"\'' in text
     assert 'Quality!$B$3="INVALID"' in text
     assert 'SelectedWeek=""' in text
+
+
+def test_d4_formula_assignment_keeps_original_com_error_context() -> None:
+    text = BUILDER.read_text(encoding="utf-8")
+    assert "FORMULA2_ASSIGNMENT_ERROR worksheet=" in text
+    assert "method=Formula2" in text
+    assert "original=$($originalException.Message)" in text
+    assert "$target.Formula2 = $Formula" in text
+    assert "$target.Formula = $Formula" not in text
+    assert "WORKBOOK_NAME_ASSIGNMENT_ERROR name=" in text
+    assert "DATA_VALIDATION_ASSIGNMENT_ERROR worksheet=" in text

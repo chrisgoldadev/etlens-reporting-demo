@@ -88,8 +88,24 @@ function Get-ListObjectByName {
 
 function Set-Formula {
     param([Parameter(Mandatory = $true)][object]$Range, [Parameter(Mandatory = $true)][string]$Formula)
-    try { $Range.Formula2 = $Formula }
-    catch { $Range.Formula = $Formula }
+    $target = $Range
+    try { $target = $Range.Cells.Item(1, 1) } catch { }
+    $worksheetName = "<unknown>"
+    $address = "<unknown>"
+    try { $worksheetName = [string]$target.Worksheet.Name } catch { }
+    try { $address = [string]$target.Address($false, $false) } catch { }
+    try {
+        # Formula2 is required for dynamic-array semantics. A Formula fallback
+        # can silently change spill behavior, so the original COM exception is
+        # preserved and surfaced with the exact assignment context.
+        $target.Formula2 = $Formula
+    }
+    catch {
+        $originalException = $_.Exception
+        $message = "FORMULA2_ASSIGNMENT_ERROR worksheet=$worksheetName address=$address method=Formula2 formula=$Formula original=$($originalException.Message)"
+        try { Write-Log $message } catch { }
+        throw [System.InvalidOperationException]::new($message, $originalException)
+    }
 }
 
 function Set-MergedText {
@@ -121,7 +137,35 @@ function Set-MergedText {
 function Set-WorkbookName {
     param([Parameter(Mandatory = $true)][object]$Book, [Parameter(Mandatory = $true)][string]$Name, [Parameter(Mandatory = $true)][string]$RefersTo)
     try { $Book.Names.Item($Name).Delete() } catch { }
-    [void]$Book.Names.Add($Name, $RefersTo)
+    try {
+        [void]$Book.Names.Add($Name, $RefersTo)
+    }
+    catch {
+        $originalException = $_.Exception
+        $message = "WORKBOOK_NAME_ASSIGNMENT_ERROR name=$Name refersTo=$RefersTo method=Workbook.Names.Add original=$($originalException.Message)"
+        try { Write-Log $message } catch { }
+        throw [System.InvalidOperationException]::new($message, $originalException)
+    }
+}
+
+function Set-ListValidation {
+    param([Parameter(Mandatory = $true)][object]$Range, [Parameter(Mandatory = $true)][string]$SourceExpression)
+    $worksheetName = "<unknown>"
+    $address = "<unknown>"
+    try { $worksheetName = [string]$Range.Worksheet.Name } catch { }
+    try { $address = [string]$Range.Address($false, $false) } catch { }
+    try {
+        $Range.Validation.Delete()
+        $Range.Validation.Add(3, 1, 1, $SourceExpression)
+        $Range.Validation.IgnoreBlank = $true
+        $Range.Validation.InCellDropdown = $true
+    }
+    catch {
+        $originalException = $_.Exception
+        $message = "DATA_VALIDATION_ASSIGNMENT_ERROR worksheet=$worksheetName address=$address source=$SourceExpression method=Validation.Add original=$($originalException.Message)"
+        try { Write-Log $message } catch { }
+        throw [System.InvalidOperationException]::new($message, $originalException)
+    }
 }
 
 function Clear-PresentationSheet {
@@ -394,10 +438,7 @@ try {
     $dashboard.Range("B6").Font.Bold = $true
     $dashboard.Range("B7").NumberFormat = "yyyy-mm-dd"
     $dashboard.Range("B7").Value2 = "Latest available week"
-    $dashboard.Range("B7").Validation.Delete()
-    $dashboard.Range("B7").Validation.Add(3, 1, 1, "=WeekOptions")
-    $dashboard.Range("B7").Validation.IgnoreBlank = $true
-    $dashboard.Range("B7").Validation.InCellDropdown = $true
+    Set-ListValidation $dashboard.Range("B7") "=WeekOptions"
     Set-Formula $dashboard.Range("D7") '=IF(SelectedWeek="","N/A","W"&ISOWEEKNUM(SelectedWeek)&" · "&YEAR(SelectedWeek))'
     $dashboard.Range("D7").Font.Bold = $true
     $dashboard.Range("H6").Value2 = "Snapshot status"
@@ -435,6 +476,8 @@ try {
     $dashboard.Range("F16:H16").Merge(); $dashboard.Range("F16").Value2 = "Target: maximum 3.00%"
     $dashboard.Range("J16:L16").Merge(); $dashboard.Range("J16").Value2 = "Planned units"
     $dashboard.Range("N16:P16").Merge(); $dashboard.Range("N16").Value2 = "Scrap units"
+    $dashboard.Range("J17:L17").Merge()
+    $dashboard.Range("N17:P17").Merge()
     Set-Formula $dashboard.Range("J17:L17") '=IFERROR(XLOOKUP(SelectedWeek,Weekly!$A$5#,Weekly!$C$5#),"N/A")'
     Set-Formula $dashboard.Range("N17:P17") '=IFERROR(XLOOKUP(SelectedWeek,Weekly!$A$5#,Weekly!$E$5#),"N/A")'
     foreach ($range in @($dashboard.Range("B16:P17"))) { $range.Font.Color = $muted; $range.Font.Size = 10 }
@@ -545,7 +588,7 @@ try {
 catch {
     $exitCode = 1
     if (-not [string]::IsNullOrWhiteSpace($validatedLogPath)) {
-        try { Write-Log "ERROR: $($_.Exception.Message)" } catch { }
+        try { Write-Log "ERROR: $($_.Exception.ToString())" } catch { }
     }
     Write-Error $_
 }
