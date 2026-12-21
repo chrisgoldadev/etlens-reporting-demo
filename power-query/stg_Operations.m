@@ -21,7 +21,7 @@ let
                     Rows = EmptyRows,
                     Diagnostics = #table(
                         Table.ColumnNames(EmptyDiagnostics),
-                        {{"ERROR", "CORRUPT_EXPECTED_WORKBOOK", file[SourceFile], file[ExpectedPlant], null, null, "The workbook reader failed before a controlled result was returned."}}
+                        {{"ERROR", "READER_EXECUTION_ERROR", file[SourceFile], file[ExpectedPlant], null, null, "The workbook reader encountered an unexpected execution failure."}}
                     )
                 ]
             in

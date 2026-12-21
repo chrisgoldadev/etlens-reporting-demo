@@ -64,6 +64,7 @@ def test_m_sources_cover_contract_layers_and_diagnostics_without_local_paths() -
         "MISSING_EXPECTED_FILE",
         "INVALID_FOLDER_CONFIGURATION",
         "CORRUPT_EXPECTED_WORKBOOK",
+        "READER_EXECUTION_ERROR",
         "MISSING_OPERATIONS_TABLE",
         "AMBIGUOUS_OPERATIONS_TABLE",
         "MISSING_REQUIRED_COLUMN",
@@ -89,6 +90,27 @@ def test_m_sources_cover_contract_layers_and_diagnostics_without_local_paths() -
     ):
         assert token in source, token
     assert not re.search(r"(?:/workspace|/home/|/Users/|[A-Za-z]:\\)", source)
+
+
+def test_m_parser_gate_is_pinned_manifest_driven_and_runs_on_push_and_pull_request() -> None:
+    package = json.loads((REPOSITORY_ROOT / "package.json").read_text(encoding="utf-8"))
+    lockfile = json.loads((REPOSITORY_ROOT / "package-lock.json").read_text(encoding="utf-8"))
+    workflow = (REPOSITORY_ROOT / ".github/workflows/d3a-runtime-readiness.yml").read_text(encoding="utf-8")
+    parser_script = (REPOSITORY_ROOT / "scripts/validate_m_syntax.mjs").read_text(encoding="utf-8")
+    assert package["dependencies"]["@microsoft/powerquery-parser"] == "6.1.0"
+    assert lockfile["packages"]["node_modules/@microsoft/powerquery-parser"]["version"] == "6.1.0"
+    for token in ("manifest.json", "negative_reserved_parameter.m", "positive_reserved_parameter.m", "KeywordError", "lineNumber"):
+        assert token in parser_script
+    for token in ("push:", "pull_request:", "setup-node@v4", "npm ci", "npm run validate:m", "permissions:\n  contents: read"):
+        assert token in workflow
+
+
+def test_unexpected_reader_failures_are_distinguished_from_corrupt_workbooks() -> None:
+    staging = (POWER_QUERY_DIR / "stg_Operations.m").read_text(encoding="utf-8")
+    assert '"READER_EXECUTION_ERROR"' in staging
+    assert '"CORRUPT_EXPECTED_WORKBOOK"' not in staging
+    assert "ReadTry[HasError]" in staging
+    assert "ReadTry[Error]" not in staging
 
 
 def test_snapshot_contract_is_documented_and_fail_closed() -> None:

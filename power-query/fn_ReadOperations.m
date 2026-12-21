@@ -227,7 +227,7 @@ let
                                                         Table.ToRecords(Rows),
                                                         (row as record) => List.Transform(
                                                             List.Zip({row[RowErrorCodes], row[RowErrorMessages]}),
-                                                            (error as list) => Diagnostic("ERROR", error{0}, row[Plant], row[WeekStart], row[SourceRow], error{1})
+                                                            (issue as list) => Diagnostic("ERROR", issue{0}, row[Plant], row[WeekStart], row[SourceRow], issue{1})
                                                         )
                                                     )
                                                 ),

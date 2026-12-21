@@ -60,6 +60,17 @@ Raw values are validated before normalization:
 
 The stable diagnostic codes mirror the D2 oracle. Errors retain source filename, plant, week and row reference where available. Unrelated paths are never included in public diagnostics.
 
+## M syntax validation
+
+The repository pins Microsoft's `@microsoft/powerquery-parser` at version `6.1.0` in `package-lock.json`. Run the actual parser locally with:
+
+```bash
+npm ci
+npm run validate:m
+```
+
+The gate parses all 11 production `.m` files, checks exact coverage against `power-query/manifest.json`, and reports parser locations for failures. It also runs a negative regression containing the confirmed reserved parameter `(error as list)` and requires the parser to report `KeywordError` where an identifier is expected, plus a positive `(issue as list)` regression. This is syntax validation only; parser success is not native Power Query or Excel execution.
+
 ## Authoritative snapshot and fail-closed behavior
 
 `fact_Operations` is the only query intended for a physical Excel load. Its tagged schema is:
@@ -103,6 +114,12 @@ Ratios are not averaged and are not rounded before aggregation. A zero denominat
 `scripts/run_d3a_native_validation.ps1` is the later Windows operator harness. It uses one open workbook/load for baseline → update → invalid → recovery, then runs the full 30-scenario matrix in isolated copies. It refreshes the actual loaded `fact_Operations` table, checks one `STATUS`, new identity/timestamp, severity code sets, FACT/AGGREGATE counts, every fact key/value/lineage, actual nullable ratio columns, Excel serial dates, invalid suppression and the independent native KPI/fact oracle, and writes uniform CSV/JSON evidence. Relocation and repeated refresh are executable; controlled interruption/recovery and S27 native discovery have explicit manual evidence gates. An observation window is not a hard timeout for a blocking Excel call; the safe interruption procedure never kills a process. A missing Excel COM surface, cancellation or unverified load is reported as `NOT RUN`; no PASS is inferred from absence of a COM exception. Evidence must remain outside Git.
 
 `scripts/test_d3a_native_validation.ps1` reuses the same pure validator module without COM and rejects mutated ratios, null/zero changes, stale identity, invalid dates, missing oracle scenarios, bad codes and counts.
+
+`stg_Operations` preserves `CORRUPT_EXPECTED_WORKBOOK` for workbook/provider failures that `fn_ReadOperations` handles explicitly. If the reader itself raises an unexpected implementation exception outside those controlled branches, the staging fallback emits `READER_EXECUTION_ERROR`, retains only the safe source filename and expected plant, and does not expose exception text, absolute paths or source values. This remains fail-closed and does not change the snapshot schema.
+
+### Private reader troubleshooting
+
+Do not expose reader exceptions in the public snapshot. For a private operator investigation, copy the workbook and M sources outside the repository, keep the original `stg_Operations.m` under version control, and temporarily inspect the `ReadTry[Error][Message]` value in a disposable local copy or through Excel's private Power Query diagnostics. Record the original exception, source filename and plant only in private evidence, then discard the instrumented copy and rerun the unmodified query. Never commit raw exception text, absolute paths or source values, and never convert this troubleshooting path into a public diagnostic.
 
 The Cloud environment is Linux, so this harness is deliberately not run by D3a/CR-D3-01.
 

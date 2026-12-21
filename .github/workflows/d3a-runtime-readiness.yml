@@ -8,6 +8,26 @@ permissions:
   contents: read
 
 jobs:
+  m-syntax-validation:
+    name: Validate Power Query M syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install pinned parser dependency
+        run: npm ci --ignore-scripts
+
+      - name: Parse production M and regression fixtures
+        run: npm run validate:m
+
   windows-runtime-readiness:
     name: Parse and run PowerShell readiness gates
     runs-on: windows-latest
