@@ -20,6 +20,7 @@ $exitCode = 0
 $excel = $null
 $workbook = $null
 $validatedLogPath = $null
+Import-Module (Join-Path $PSScriptRoot "FormulaRoundTrip.psm1") -Force
 
 function Normalize-DirectoryPath {
     param([Parameter(Mandatory = $true)][string]$Path)
@@ -136,9 +137,9 @@ function Assert-QueryFormulas {
         $queryPath = Join-Path $Directory $entry.file
         $expectedFormula = Get-Content -LiteralPath $queryPath -Raw -Encoding UTF8
         $actualFormula = [string]$Book.Queries.Item($entry.name).Formula
-        if ($actualFormula -ne $expectedFormula) {
-            throw "Workbook.Queries.Formula mismatch for $($entry.name) after save/reopen."
-        }
+        $comparison = Compare-MFormulaText $expectedFormula $actualFormula
+        Write-Log "Formula $($comparison.Status) for $($entry.name) after save/reopen; ExpectedLength=$($comparison.ExpectedLength); ActualLength=$($comparison.ActualLength)."
+        if (-not $comparison.Match) { throw "FORMULA_MISMATCH for $($entry.name) after save/reopen." }
     }
 }
 
@@ -231,7 +232,9 @@ try {
         $formula = Get-Content -LiteralPath $queryPath -Raw -Encoding UTF8
         [void]$workbook.Queries.Add($entry.name, $formula)
         $embeddedFormula = [string]$workbook.Queries.Item($entry.name).Formula
-        if ($embeddedFormula -ne $formula) { throw "Workbook.Queries.Formula mismatch for $($entry.name)." }
+        $comparison = Compare-MFormulaText $formula $embeddedFormula
+        Write-Log "Formula $($comparison.Status) for $($entry.name) after Queries.Add; ExpectedLength=$($comparison.ExpectedLength); ActualLength=$($comparison.ActualLength)."
+        if (-not $comparison.Match) { throw "FORMULA_MISMATCH for $($entry.name) after Queries.Add." }
         $sourceHash = (Get-FileHash -LiteralPath $queryPath -Algorithm SHA256).Hash
         Write-Log "Formula verified for $($entry.name); SHA256=$sourceHash."
     }

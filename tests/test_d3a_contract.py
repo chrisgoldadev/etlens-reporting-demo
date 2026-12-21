@@ -18,6 +18,8 @@ OPERATOR_CASES = REPOSITORY_ROOT / "tests" / "d3a_operator_cases.json"
 CONFIGURATION_CASES = REPOSITORY_ROOT / "tests" / "d3a_configuration_cases.json"
 NATIVE_ORACLE = REPOSITORY_ROOT / "tests" / "d3a_native_kpi_oracle.json"
 S27_TEST_QUERY = REPOSITORY_ROOT / "tests" / "d3a_s27_discovery_test.m"
+FORMULA_MODULE = REPOSITORY_ROOT / "scripts" / "FormulaRoundTrip.psm1"
+FORMULA_TEST = REPOSITORY_ROOT / "scripts" / "test_formula_roundtrip.ps1"
 
 
 def load_manifest() -> dict[str, object]:
@@ -293,6 +295,29 @@ def test_windows_preflight_is_a_non_com_first_gate() -> None:
     assert "ExcelCOM = \"NOT CHECKED BY DESIGN\"" in script
     assert "New-Object -ComObject" not in script
     assert "d3c-windows-preflight.json" in script
+
+
+def test_formula_round_trip_comparison_contract_is_strict() -> None:
+    module = FORMULA_MODULE.read_text(encoding="utf-8")
+    script = FORMULA_TEST.read_text(encoding="utf-8")
+    for token in ("Normalize-MFormulaText", "Compare-MFormulaText", "EXACT_MATCH", "NORMALIZED_MATCH", "FORMULA_MISMATCH", "StringComparison]::Ordinal", "`r`n", "`n"):
+        assert token in module
+    for token in ("identical-formula", "crlf-vs-lf", "missing-terminal-crlf", "missing-terminal-lf", "code-change", "case-change", "text-value-change", "numeric-value-change", "internal-space-change"):
+        assert token in script
+    assert ".Trim()" not in module
+    assert "-replace" not in module
+
+
+def test_formula_round_trip_is_used_by_builder_and_native_harness() -> None:
+    builder = OPERATOR_SCRIPT.read_text(encoding="utf-8")
+    harness = NATIVE_OPERATOR_SCRIPT.read_text(encoding="utf-8")
+    workflow = (REPOSITORY_ROOT / ".github/workflows/d3a-runtime-readiness.yml").read_text(encoding="utf-8")
+    for source in (builder, harness):
+        assert "FormulaRoundTrip.psm1" in source
+        assert "Compare-MFormulaText" in source
+        assert "FORMULA_MISMATCH" in source
+    assert harness.count("Assert-QueryFormulas") >= 7
+    assert "test_formula_roundtrip.ps1" in workflow
 
 
 def test_invalid_configuration_cases_are_separate_from_the_30_scenario_oracle() -> None:

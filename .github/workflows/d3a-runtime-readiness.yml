@@ -61,6 +61,20 @@ jobs:
           "test_d3a_native_validation.ps1 exit code: $testExit" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           if ($testExit -ne 0) { throw "test_d3a_native_validation.ps1 exited with code $testExit." }
 
+      - name: Run formula round-trip regression tests
+        shell: pwsh
+        if: always()
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $evidence = Join-Path $env:RUNNER_TEMP 'etlens-d3a-runtime'
+          New-Item -ItemType Directory -Path $evidence -Force | Out-Null
+          & pwsh -NoLogo -NoProfile -NonInteractive -File scripts/test_formula_roundtrip.ps1 `
+            -OutputPath (Join-Path $evidence 'formula-roundtrip-tests.json')
+          $formulaExit = $LASTEXITCODE
+          "test_formula_roundtrip.ps1 exit code: $formulaExit" | Tee-Object -FilePath (Join-Path $evidence 'exit-codes.log') -Append | Write-Host
+          "test_formula_roundtrip.ps1 exit code: $formulaExit" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($formulaExit -ne 0) { throw "test_formula_roundtrip.ps1 exited with code $formulaExit." }
+
       - name: Run minimal Windows preflight
         shell: pwsh
         if: always()

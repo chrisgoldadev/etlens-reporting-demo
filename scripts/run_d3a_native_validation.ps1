@@ -24,6 +24,7 @@ $ErrorActionPreference = "Stop"
 $excel = $null
 $results = [System.Collections.Generic.List[object]]::new()
 $module = Import-Module (Join-Path $PSScriptRoot "D3aNativeValidation.psm1") -Force -PassThru
+Import-Module (Join-Path $PSScriptRoot "FormulaRoundTrip.psm1") -Force
 
 function Normalize-DirectoryPath {
     param([Parameter(Mandatory = $true)][string]$Path)
@@ -140,7 +141,9 @@ function Assert-QueryFormulas {
         $queryPath = Join-Path $Directory $entry.file
         $expectedFormula = Get-Content -LiteralPath $queryPath -Raw -Encoding UTF8
         $actualFormula = [string]$Book.Queries.Item($entry.name).Formula
-        if ($actualFormula -ne $expectedFormula) { throw "Workbook.Queries.Formula mismatch for $($entry.name)." }
+        $comparison = Compare-MFormulaText $expectedFormula $actualFormula
+        Write-Host ("Formula {0} for {1}; ExpectedLength={2}; ActualLength={3}." -f $comparison.Status, $entry.name, $comparison.ExpectedLength, $comparison.ActualLength)
+        if (-not $comparison.Match) { throw "FORMULA_MISMATCH for $($entry.name)." }
     }
 }
 
@@ -267,6 +270,7 @@ function Invoke-RefreshCase {
         $refreshStartedUtc = [datetimeoffset]::UtcNow
         $Book.RefreshAll()
         Wait-ForRefreshObservation $Book $ObservationSeconds
+        Assert-QueryFormulas $Book $manifest (Join-Path $repo "power-query")
         $records = @(Read-SnapshotRecords $Book)
         Write-SnapshotEvidence $records $EvidencePath $CaseName
         $check = Assert-Snapshot $records $Expected $Oracle $PreviousIdentity $Date1904 $refreshStartedUtc
@@ -488,6 +492,7 @@ try {
                 $refreshStartedUtc = [datetimeoffset]::UtcNow
                 $book.RefreshAll()
                 Wait-ForRefreshObservation $book $RefreshObservationSeconds
+                Assert-QueryFormulas $book $manifest (Join-Path $repo "power-query")
                 $records = @(Read-SnapshotRecords $book)
                 Write-SnapshotEvidence $records $caseRoot $caseName
                 $check = Assert-ConfigurationSnapshot $records $configurationCase ([bool]$book.Date1904) $refreshStartedUtc

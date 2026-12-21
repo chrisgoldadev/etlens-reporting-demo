@@ -22,6 +22,7 @@ This project is not a client engagement and does not contain employer data or so
 - [D3a Windows operator preparation guide](docs/architecture/D3a-operator-guide.md)
 - [D3a native Windows validation harness](scripts/run_d3a_native_validation.ps1)
 - [D3a harness contract tests](scripts/test_d3a_native_validation.ps1)
+- [D3a formula round-trip regression tests](scripts/test_formula_roundtrip.ps1)
 - [D3a Power Query manifest](power-query/manifest.json)
 - [D3a scenario matrix](tests/d3a_scenario_matrix.json)
 - [D3a configuration cases](tests/d3a_configuration_cases.json)
