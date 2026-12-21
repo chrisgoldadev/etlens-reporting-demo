@@ -96,7 +96,9 @@ function Set-MergedText {
     param(
         [Parameter(Mandatory = $true)][object]$Sheet,
         [Parameter(Mandatory = $true)][string]$Address,
-        [Parameter(Mandatory = $true)][string]$Text,
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
+        [string]$Text,
         [int]$FontSize = 12,
         [int]$FontColor = 0,
         [int]$FillColor = 0,
@@ -212,28 +214,31 @@ try {
     if ($factCandidates.Count -ne 1) { throw "Expected exactly one physical fact_Operations table; found $($factCandidates.Count)." }
     $factTable = $factCandidates[0]
     $factTableName = [string]$factTable.Name
-    $dataSheet = $factTable.Parent
-    if ([string]$dataSheet.Name -ne "Data") {
+    $factSheet = $factTable.Parent
+    if ([string]$factSheet.Name -eq "Data") {
         try {
-            $existingData = $workbook.Worksheets.Item("Data")
-            if ($existingData -ne $dataSheet -and $existingData.ListObjects.Count -gt 0) { throw "A separate populated Data sheet already exists." }
-            if ($existingData -ne $dataSheet) { $existingData.Name = "D4_TechnicalData" }
+            $existingSnapshot = $workbook.Worksheets.Item("Snapshot")
+            if ($existingSnapshot -ne $factSheet -and $existingSnapshot.ListObjects.Count -gt 0) { throw "A separate populated Snapshot sheet already exists." }
+            if ($existingSnapshot -ne $factSheet) { $existingSnapshot.Name = "D4_TechnicalSnapshot" }
         }
         catch {
-            if ($_.Exception.Message -like "A separate populated Data sheet*") { throw }
+            if ($_.Exception.Message -like "A separate populated Snapshot sheet*") { throw }
         }
-        $dataSheet.Name = "Data"
+        $factSheet.Name = "Snapshot"
     }
-    $dataSheet.Visible = -1
+    $factSheet.Visible = -1
     try { $factTable.TableStyle = "TableStyleMedium4" } catch { }
     $factTable.ShowAutoFilter = $true
-    Write-Log "Reused the single physical snapshot table '$factTableName' as the visible Data sheet."
+    Write-Log "Verified the single physical snapshot table '$factTableName'; its technical sheet will remain hidden."
 
     $dashboard = Get-OrCreateWorksheet $workbook "Dashboard"
     $weekly = Get-OrCreateWorksheet $workbook "Weekly"
+    $dataView = Get-OrCreateWorksheet $workbook "Data"
     $quality = Get-OrCreateWorksheet $workbook "Quality"
     $settings = Get-OrCreateWorksheet $workbook "Settings"
-    foreach ($presentationSheet in @($dashboard, $weekly, $quality)) { Clear-PresentationSheet $presentationSheet }
+    if ($dataView -eq $factSheet) { throw "Data must be a presentation sheet separate from the physical snapshot." }
+    if ($dataView.ListObjects.Count -gt 0) { throw "Data presentation sheet must not contain a second physical table." }
+    foreach ($presentationSheet in @($dashboard, $weekly, $dataView, $quality)) { Clear-PresentationSheet $presentationSheet }
 
     $darkGreen = Rgb 31 77 58
     $midGreen = Rgb 75 125 96
@@ -244,6 +249,37 @@ try {
     $white = Rgb 255 255 255
     $warning = Rgb 255 243 205
     $errorFill = Rgb 255 232 232
+
+    # Data is a formula-only presentation view over FACT rows. The physical
+    # snapshot table remains on its original technical sheet and is hidden at
+    # the end of the build; no second Power Query load is created.
+    $dataView.Range("A1:AE1000").Font.Name = "Aptos"
+    $dataView.Range("A1:AE1000").Font.Color = $ink
+    Set-MergedText $dataView "A1:AE1" "Integrated FACT records" 18 $white $darkGreen $true | Out-Null
+    Set-MergedText $dataView "A2:AE2" "Read-only presentation view of the authoritative snapshot. Use Refresh All to update it." 10 $muted $paleGreen $false | Out-Null
+    $factColumns = @(
+        "RecordType", "SnapshotId", "EvaluationTimestampUtc", "Status", "Severity", "Code", "Message",
+        "SourceFile", "SourceRow", "Plant", "WeekStart", "PlannedUnits", "ProducedUnits", "ScrapUnits", "GoodUnits",
+        "MetricLevel", "MetricScope", "PlannedTotal", "ProducedTotal", "ScrapTotal", "GoodTotal", "Attainment", "ScrapRate",
+        "FileCount", "RowCount", "WeekCount", "FirstWeek", "LastWeek", "DiagnosticCount", "ErrorCount", "WarningCount"
+    )
+    for ($i = 0; $i -lt $factColumns.Count; $i++) {
+        $dataView.Cells.Item(3, $i + 1).Value2 = $factColumns[$i]
+    }
+    $dataView.Range("A3:AE3").Font.Bold = $true
+    $dataView.Range("A3:AE3").Font.Color = $white
+    $dataView.Range("A3:AE3").Interior.Color = $midGreen
+    $factFilter = $factTableName + '[RecordType]="FACT"'
+    foreach ($column in $factColumns) {
+        $columnIndex = [array]::IndexOf($factColumns, $column) + 1
+        Set-Formula $dataView.Cells.Item(4, $columnIndex) ('=IFERROR(FILTER(' + $factTableName + '[' + $column + '],' + $factFilter + '),"")')
+    }
+    $dataView.Range("K4:K1000").NumberFormat = "yyyy-mm-dd"
+    $dataView.Range("V4:W1000").NumberFormat = "0.00%"
+    $dataView.Range("A3:AE1000").AutoFilter()
+    $dataView.Range("A3:AE1000").Columns.AutoFit()
+    $dataView.Columns.Item(7).ColumnWidth = 48
+    $dataView.Columns.Item(8).ColumnWidth = 24
 
     # Weekly history is formula-driven from the one authoritative table. New
     # weeks therefore appear after Refresh All without another integration path.
@@ -269,14 +305,19 @@ try {
         $source = $pair[1]
         Set-Formula $weekly.Range("$column`5") ('=IF(A5#="","",SUMIFS(' + $factTableName + '[' + $source + '],' + $factTableName + '[RecordType],"AGGREGATE",' + $factTableName + '[MetricScope],"Organization",' + $factTableName + '[WeekStart],A5#))')
     }
-    Set-Formula $weekly.Range("G5") ('=IFERROR(XLOOKUP(A5#,FILTER(' + $factTableName + '[WeekStart],' + $weekFilter + '),FILTER(' + $factTableName + '[Attainment],' + $weekFilter + ')),"")')
-    Set-Formula $weekly.Range("H5") ('=IFERROR(XLOOKUP(A5#,FILTER(' + $factTableName + '[WeekStart],' + $weekFilter + '),FILTER(' + $factTableName + '[ScrapRate],' + $weekFilter + ')),"")')
+    Set-Formula $weekly.Range("G5") ('=LET(keys,A5#,dates,FILTER(' + $factTableName + '[WeekStart],' + $weekFilter + '),values,FILTER(IF(' + $factTableName + '[Attainment]="","N/A",' + $factTableName + '[Attainment]),' + $weekFilter + '),IFERROR(XLOOKUP(keys,dates,values),"N/A"))')
+    Set-Formula $weekly.Range("H5") ('=LET(keys,A5#,dates,FILTER(' + $factTableName + '[WeekStart],' + $weekFilter + '),values,FILTER(IF(' + $factTableName + '[ScrapRate]="","N/A",' + $factTableName + '[ScrapRate]),' + $weekFilter + '),IFERROR(XLOOKUP(keys,dates,values),"N/A"))')
     Set-Formula $weekly.Range("I5") '=IF(A5#="","",1)'
     Set-Formula $weekly.Range("J5") '=IF(A5#="","",0.03)'
     $plantFilter = '(' + $factTableName + '[RecordType]="AGGREGATE")*(' + $factTableName + '[MetricScope]<>"Organization")'
     $plantColumns = @(@("L", "WeekStart"), @("M", "MetricScope"), @("N", "PlannedTotal"), @("O", "ProducedTotal"), @("P", "ScrapTotal"), @("Q", "GoodTotal"), @("R", "Attainment"), @("S", "ScrapRate"))
     foreach ($pair in $plantColumns) {
-        Set-Formula $weekly.Range("$($pair[0])`5") ('=IFERROR(FILTER(' + $factTableName + '[' + $pair[1] + '],' + $plantFilter + '),"")')
+        if ($pair[1] -in @("Attainment", "ScrapRate")) {
+            Set-Formula $weekly.Range("$($pair[0])`5") ('=LET(values,FILTER(IF(' + $factTableName + '[' + $pair[1] + ']="","N/A",' + $factTableName + '[' + $pair[1] + ']),' + $plantFilter + '),IFERROR(values,"N/A"))')
+        }
+        else {
+            Set-Formula $weekly.Range("$($pair[0])`5") ('=IFERROR(FILTER(' + $factTableName + '[' + $pair[1] + '],' + $plantFilter + '),"")')
+        }
     }
     $weekly.Range("A5:A200").NumberFormat = "yyyy-mm-dd"
     $weekly.Range("L5:L200").NumberFormat = "yyyy-mm-dd"
@@ -289,7 +330,8 @@ try {
     Set-WorkbookName $workbook "WeeklyAttainmentTarget" '=Weekly!$I$5#'
     Set-WorkbookName $workbook "WeeklyScrap" '=Weekly!$H$5#'
     Set-WorkbookName $workbook "WeeklyScrapTarget" '=Weekly!$J$5#'
-    Set-WorkbookName $workbook "WeekOptions" '=Weekly!$A$5#'
+    Set-WorkbookName $workbook "WeekOptions" '=VSTACK("Latest available week",Weekly!$A$5#)'
+    Set-WorkbookName $workbook "SelectedWeek" '=IF(Dashboard!$B$7="Latest available week",IFERROR(MAX(FILTER(Weekly!$A$5#,Weekly!$A$5#<>"")),""),IFERROR(Dashboard!$B$7,""))'
 
     # Quality is sourced from the STATUS and DIAGNOSTIC rows in the same table.
     $quality.Range("A1:F200").Font.Name = "Aptos"
@@ -316,8 +358,8 @@ try {
     foreach ($pair in $diagnosticFields) {
         Set-Formula $quality.Range($pair[0]) ('=IFERROR(FILTER(' + $factTableName + '[' + $pair[1] + '],' + $diagnosticFilter + '),"")')
     }
-    Set-MergedText $quality "A25:F27" "A failed refresh may leave previously saved data in the workbook. Review the Refresh All result and the snapshot status before using KPI values." 11 $muted $warning $false | Out-Null
-    $quality.Range("A1:F200").Columns.AutoFit()
+    Set-MergedText $quality "F13:M16" "A failed refresh may leave previously saved data in the workbook. Review the Refresh All result and the snapshot status before using KPI values." 11 $muted $warning $false | Out-Null
+    $quality.Range("A1:M200").Columns.AutoFit()
     $quality.Columns.Item(3).ColumnWidth = 48
     $quality.Columns.Item(4).ColumnWidth = 24
 
@@ -351,12 +393,12 @@ try {
     $dashboard.Range("B6").Value2 = "Reporting period"
     $dashboard.Range("B6").Font.Bold = $true
     $dashboard.Range("B7").NumberFormat = "yyyy-mm-dd"
-    Set-Formula $dashboard.Range("B7") '=IFERROR(MAX(FILTER(Weekly!$A$5#,Weekly!$A$5#<>"")),"")'
+    $dashboard.Range("B7").Value2 = "Latest available week"
     $dashboard.Range("B7").Validation.Delete()
     $dashboard.Range("B7").Validation.Add(3, 1, 1, "=WeekOptions")
     $dashboard.Range("B7").Validation.IgnoreBlank = $true
     $dashboard.Range("B7").Validation.InCellDropdown = $true
-    Set-Formula $dashboard.Range("D7") '=IF($B$7="","N/A","W"&ISOWEEKNUM($B$7)&" · "&YEAR($B$7))'
+    Set-Formula $dashboard.Range("D7") '=IF(SelectedWeek="","N/A","W"&ISOWEEKNUM(SelectedWeek)&" · "&YEAR(SelectedWeek))'
     $dashboard.Range("D7").Font.Bold = $true
     $dashboard.Range("H6").Value2 = "Snapshot status"
     $dashboard.Range("H6").Font.Bold = $true
@@ -377,10 +419,10 @@ try {
     }
     $valueRanges = @("B13:D14", "F13:H14", "J13:L14", "N13:P14")
     $cardFormulas = @(
-        '=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A"),"N/A",IFERROR(XLOOKUP($B$7,Weekly!$A$5#,Weekly!$G$5#),"N/A"))',
-        '=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A"),"N/A",IFERROR(XLOOKUP($B$7,Weekly!$A$5#,Weekly!$H$5#),"N/A"))',
-        '=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A"),"N/A",IFERROR(XLOOKUP($B$7,Weekly!$A$5#,Weekly!$D$5#),"N/A"))',
-        '=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A"),"N/A",IFERROR(XLOOKUP($B$7,Weekly!$A$5#,Weekly!$F$5#),"N/A"))'
+        '=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A",SelectedWeek=""),"N/A",IFERROR(XLOOKUP(SelectedWeek,Weekly!$A$5#,Weekly!$G$5#),"N/A"))',
+        '=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A",SelectedWeek=""),"N/A",IFERROR(XLOOKUP(SelectedWeek,Weekly!$A$5#,Weekly!$H$5#),"N/A"))',
+        '=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A",SelectedWeek=""),"N/A",IFERROR(XLOOKUP(SelectedWeek,Weekly!$A$5#,Weekly!$D$5#),"N/A"))',
+        '=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A",SelectedWeek=""),"N/A",IFERROR(XLOOKUP(SelectedWeek,Weekly!$A$5#,Weekly!$F$5#),"N/A"))'
     )
     for ($i = 0; $i -lt $valueRanges.Count; $i++) {
         $range = Set-MergedText $dashboard $valueRanges[$i] "" 24 $darkGreen $paleGreen $true
@@ -393,8 +435,8 @@ try {
     $dashboard.Range("F16:H16").Merge(); $dashboard.Range("F16").Value2 = "Target: maximum 3.00%"
     $dashboard.Range("J16:L16").Merge(); $dashboard.Range("J16").Value2 = "Planned units"
     $dashboard.Range("N16:P16").Merge(); $dashboard.Range("N16").Value2 = "Scrap units"
-    Set-Formula $dashboard.Range("J17:L17") '=IFERROR(XLOOKUP($B$7,Weekly!$A$5#,Weekly!$C$5#),"N/A")'
-    Set-Formula $dashboard.Range("N17:P17") '=IFERROR(XLOOKUP($B$7,Weekly!$A$5#,Weekly!$E$5#),"N/A")'
+    Set-Formula $dashboard.Range("J17:L17") '=IFERROR(XLOOKUP(SelectedWeek,Weekly!$A$5#,Weekly!$C$5#),"N/A")'
+    Set-Formula $dashboard.Range("N17:P17") '=IFERROR(XLOOKUP(SelectedWeek,Weekly!$A$5#,Weekly!$E$5#),"N/A")'
     foreach ($range in @($dashboard.Range("B16:P17"))) { $range.Font.Color = $muted; $range.Font.Size = 10 }
     $dashboard.Range("J17:L17").NumberFormat = "#,##0"
     $dashboard.Range("N17:P17").NumberFormat = "#,##0"
@@ -412,10 +454,13 @@ try {
     for ($i = 0; $i -lt $plantNames.Count; $i++) {
         $row = $i + 21
         $dashboard.Cells.Item($row, 2).Value2 = $plantNames[$i]
-        Set-Formula $dashboard.Range("C$row") ('=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A"),"N/A",IFERROR(XLOOKUP(1,(' + $factTableName + '[RecordType]="AGGREGATE")*(' + $factTableName + '[MetricScope]=$B' + $row + ')*(' + $factTableName + '[WeekStart]=$B$7),' + $factTableName + '[Attainment]),"N/A"))')
-        Set-Formula $dashboard.Range("D$row") ('=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A"),"N/A",IFERROR(XLOOKUP(1,(' + $factTableName + '[RecordType]="AGGREGATE")*(' + $factTableName + '[MetricScope]=$B' + $row + ')*(' + $factTableName + '[WeekStart]=$B$7),' + $factTableName + '[ScrapRate]),"N/A"))')
-        Set-Formula $dashboard.Range("E$row") ('=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A"),"N/A",IFERROR(SUMIFS(' + $factTableName + '[ProducedTotal],' + $factTableName + '[RecordType],"AGGREGATE",' + $factTableName + '[MetricScope],$B' + $row + ',' + $factTableName + '[WeekStart],$B$7),"N/A"))')
-        Set-Formula $dashboard.Range("F$row") ('=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A"),"N/A",IFERROR(SUMIFS(' + $factTableName + '[GoodTotal],' + $factTableName + '[RecordType],"AGGREGATE",' + $factTableName + '[MetricScope],$B' + $row + ',' + $factTableName + '[WeekStart],$B$7),"N/A"))')
+        $plantExists = 'COUNTIFS(' + $factTableName + '[RecordType],"AGGREGATE",' + $factTableName + '[MetricScope],$B' + $row + ',' + $factTableName + '[WeekStart],SelectedWeek)'
+        $attainmentMatches = '(' + $factTableName + '[RecordType]="AGGREGATE")*(' + $factTableName + '[MetricScope]=$B' + $row + ')*(' + $factTableName + '[WeekStart]=SelectedWeek)'
+        $scrapMatches = $attainmentMatches
+        Set-Formula $dashboard.Range("C$row") ('=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A",SelectedWeek=""),"N/A",IF(' + $plantExists + '=0,"N/A",IF(COUNTIFS(' + $factTableName + '[RecordType],"AGGREGATE",' + $factTableName + '[MetricScope],$B' + $row + ',' + $factTableName + '[WeekStart],SelectedWeek,' + $factTableName + '[Attainment],"")>0,"N/A",IFERROR(XLOOKUP(1,' + $attainmentMatches + ',' + $factTableName + '[Attainment]),"N/A"))))')
+        Set-Formula $dashboard.Range("D$row") ('=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A",SelectedWeek=""),"N/A",IF(' + $plantExists + '=0,"N/A",IF(COUNTIFS(' + $factTableName + '[RecordType],"AGGREGATE",' + $factTableName + '[MetricScope],$B' + $row + ',' + $factTableName + '[WeekStart],SelectedWeek,' + $factTableName + '[ScrapRate],"")>0,"N/A",IFERROR(XLOOKUP(1,' + $scrapMatches + ',' + $factTableName + '[ScrapRate]),"N/A"))))')
+        Set-Formula $dashboard.Range("E$row") ('=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A",SelectedWeek=""),"N/A",IF(' + $plantExists + '=0,"N/A",IFERROR(SUMIFS(' + $factTableName + '[ProducedTotal],' + $factTableName + '[RecordType],"AGGREGATE",' + $factTableName + '[MetricScope],$B' + $row + ',' + $factTableName + '[WeekStart],SelectedWeek),"N/A")))')
+        Set-Formula $dashboard.Range("F$row") ('=IF(OR(Quality!$B$3="INVALID",Quality!$B$3="N/A",SelectedWeek=""),"N/A",IF(' + $plantExists + '=0,"N/A",IFERROR(SUMIFS(' + $factTableName + '[GoodTotal],' + $factTableName + '[RecordType],"AGGREGATE",' + $factTableName + '[MetricScope],$B' + $row + ',' + $factTableName + '[WeekStart],SelectedWeek),"N/A")))')
     }
     $dashboard.Range("C21:D40").NumberFormat = "0.00%"
     $dashboard.Range("E21:F40").NumberFormat = "#,##0"
@@ -474,7 +519,7 @@ try {
     # available through Excel's Unhide command.
     $dashboard.Move($workbook.Worksheets.Item(1))
     $weekly.Move($workbook.Worksheets.Item(2))
-    $dataSheet.Move($workbook.Worksheets.Item(3))
+    $dataView.Move($workbook.Worksheets.Item(3))
     $quality.Move($workbook.Worksheets.Item(4))
     $settings.Move($workbook.Worksheets.Item(5))
     $visibleNames = @("Dashboard", "Weekly", "Data", "Quality", "Settings")
@@ -492,6 +537,7 @@ try {
         $sheet.Activate()
         try { $excel.ActiveWindow.DisplayGridlines = $false } catch { }
     }
+    $factSheet.Visible = 0
     $dashboard.Activate()
     $workbook.Save()
     Write-Log "D4 dashboard build completed. Output is a copied workbook; native Refresh All and visual acceptance remain operator gates."

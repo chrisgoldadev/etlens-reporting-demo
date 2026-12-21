@@ -41,6 +41,7 @@ def test_d4_builder_exposes_required_visible_layout_and_kpis() -> None:
         "WeeklyScrapTarget",
         "Evaluation timestamp (UTC)",
         "Last successful refresh (UTC)",
+        "Latest available week",
     ):
         assert label in text
 
@@ -59,3 +60,16 @@ def test_d4_documentation_keeps_native_excel_as_an_explicit_operator_gate() -> N
     assert "Microsoft 365 Excel Desktop" in docs
     assert "Native Excel Desktop execution and visual acceptance are operator gates." in docs
     assert "S22" in docs and "S27" in docs and "Excel 1904" in docs
+
+
+def test_d4_corrections_keep_snapshot_hidden_and_data_fact_only() -> None:
+    text = BUILDER.read_text(encoding="utf-8")
+    assert "[AllowEmptyString()]" in text
+    assert 'Set-WorkbookName $workbook "WeekOptions" \'=VSTACK("Latest available week",Weekly!$A$5#)\'' in text
+    assert 'Set-WorkbookName $workbook "SelectedWeek"' in text
+    assert 'Set-MergedText $quality "F13:M16"' in text
+    assert 'Set-MergedText $dataView "A1:AE1"' in text
+    assert '$factSheet.Visible = 0' in text
+    assert '$factFilter = $factTableName + \'[RecordType]="FACT"\'' in text
+    assert 'Quality!$B$3="INVALID"' in text
+    assert 'SelectedWeek=""' in text

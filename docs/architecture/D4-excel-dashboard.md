@@ -19,13 +19,13 @@ The output path must not already exist and must be outside the repository. The s
 
 Visible sheets are ordered as follows:
 
-1. `Dashboard` — selected week, four KPI cards, plant comparison and two weekly trend charts.
+1. `Dashboard` — latest-week mode or a historical week selection, four KPI cards, plant comparison and two weekly trend charts.
 2. `Weekly` — formula-driven organization and plant history from the authoritative snapshot.
-3. `Data` — the existing physical `fact_Operations` table with filters.
+3. `Data` — a formula-only FACT view with filters; the physical `fact_Operations` table remains on a hidden technical sheet.
 4. `Quality` — status, evaluation timestamp, counts and diagnostic messages.
 5. `Settings` — existing source configuration plus the four-step refresh instruction.
 
-Other technical sheets remain hidden but can be unhidden in Excel. The reporting-period selector defaults to the latest available week and uses the `Weekly` spill range as its validation list. Refreshing the existing Power Query load adds new weeks to the formulas and charts without a second integration engine.
+Other technical sheets remain hidden but can be unhidden in Excel. The reporting-period selector defaults to `Latest available week`; choosing a historical date is reversible by selecting `Latest available week` again. The selector uses the `Weekly` spill range as its validation list. Refreshing the existing Power Query load adds new weeks to the formulas and charts without a second integration engine.
 
 The dashboard uses the snapshot's completed `EvaluationTimestampUtc` for `Last successful refresh (UTC)`; it never uses `NOW()`. When the available snapshot is `INVALID`, that field and the KPI cards show `N/A` unless a reliable successful timestamp is present in the available snapshot. A failed refresh can leave previously saved data in the workbook, so the `Quality` sheet and the Excel Refresh All result must be checked before using the report.
 
