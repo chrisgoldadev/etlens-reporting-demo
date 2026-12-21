@@ -17,6 +17,7 @@ NATIVE_OPERATOR_SCRIPT = REPOSITORY_ROOT / "scripts" / "run_d3a_native_validatio
 OPERATOR_CASES = REPOSITORY_ROOT / "tests" / "d3a_operator_cases.json"
 CONFIGURATION_CASES = REPOSITORY_ROOT / "tests" / "d3a_configuration_cases.json"
 NATIVE_ORACLE = REPOSITORY_ROOT / "tests" / "d3a_native_kpi_oracle.json"
+DATE_CASES = REPOSITORY_ROOT / "tests" / "d3a_date_representation_cases.json"
 S27_TEST_QUERY = REPOSITORY_ROOT / "tests" / "d3a_s27_discovery_test.m"
 FORMULA_MODULE = REPOSITORY_ROOT / "scripts" / "FormulaRoundTrip.psm1"
 FORMULA_TEST = REPOSITORY_ROOT / "scripts" / "test_formula_roundtrip.ps1"
@@ -306,6 +307,29 @@ def test_cr_d3_05_source_access_boundary_isolated_from_query_composition() -> No
     assert "SourceAccess = src_SourceFolder" in staging
     assert "Folder.Contents(" not in staging
     assert "fn_DiscoverExpectedFiles(DirectContents, Plants)" in staging
+
+
+def test_cr_d3_06_date_representation_contract_is_explicit_and_fail_closed() -> None:
+    cases = json.loads(DATE_CASES.read_text(encoding="utf-8"))
+    reader = (POWER_QUERY_DIR / "fn_ReadOperations.m").read_text(encoding="utf-8")
+    names = {case["name"] for case in cases["cases"]}
+    assert cases["supported_numeric_date_system"] == "1900"
+    assert cases["native_status"] == "NOT RUN"
+    assert "date_system_detection" in cases
+    assert names == {
+        "baseline-serial-46349", "native-date", "midnight-datetime", "datetime-with-time",
+        "fractional-serial", "numeric-text", "invalid-text", "null-value",
+        "non-monday-serial", "reserved-1900-leap-day-serial", "out-of-range-serial",
+        "excel-1904-numeric-serial",
+    }
+    baseline = next(case for case in cases["cases"] if case["name"] == "baseline-serial-46349")
+    assert baseline["raw_value"] == 46349
+    assert baseline["expected_date"] == "2026-11-23"
+    assert baseline["expected_code"] is None
+    for token in ("SupportedExcelDateSystem", "Excel1900Origin", "MinimumExcelSerial", "MaximumExcelSerial", "Date.AddDays", "DATE_HAS_TIME", "NON_MONDAY_DATE", "ReservedSerial", "RowErrorMessages", "observed type", "List.Zip"):
+        assert token in reader
+    assert "Date1904" not in reader
+    assert "Number.FromText" not in reader
 
 
 def test_windows_preflight_is_a_non_com_first_gate() -> None:

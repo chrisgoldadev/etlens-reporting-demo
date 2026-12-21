@@ -1,8 +1,9 @@
 // Consolidate the unique expected workbooks returned by stg_SourceFiles.
-// Every row is retained with RowErrorCodes; no invalid row is silently dropped.
+// Every row is retained with RowErrorCodes and internal diagnostic messages;
+// no invalid row is silently dropped.
 let
     EmptyRows = #table(
-        {"WeekStart", "Plant", "PlannedUnits", "ProducedUnits", "ScrapUnits", "SourceFile", "SourceRow", "RowErrorCodes"},
+        {"WeekStart", "Plant", "PlannedUnits", "ProducedUnits", "ScrapUnits", "SourceFile", "SourceRow", "RowErrorCodes", "RowErrorMessages"},
         {}
     ),
     EmptyDiagnostics = #table(

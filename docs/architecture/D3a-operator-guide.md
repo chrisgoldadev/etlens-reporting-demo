@@ -48,6 +48,25 @@ Run `scripts/run_d3a_s27_native.ps1` separately for the isolated S27 native M ga
 
 Run the COM-free validator tests with `scripts/test_d3a_native_validation.ps1`. They mutate attainment, scrap-rate nulls, snapshot identity, dates, scenario lookup, diagnostic codes and counts; each mutation must be rejected. This Linux environment has no PowerShell/Excel COM, so those tests are reported `NOT RUN` here rather than being represented as PASS.
 
+## Native date representation gate
+
+The provider may return an Excel `WeekStart` cell as a numeric serial when `Excel.Workbook(fileBinary, null, true)` is used. The versioned [date representation cases](../../tests/d3a_date_representation_cases.json) are an operator evidence matrix, not a Python or static substitute for native M execution. Use private copies outside the checkout and record one evidence file per case:
+
+1. Prepare a workbook with the existing builder and a copied three-file source folder. Do not edit the M source or the repository fixtures.
+2. For each case, change only the copied `Operations[WeekStart]` cell in Excel Desktop: baseline serial `46349`, native date, midnight datetime, non-midnight datetime, fractional serial, numeric text, invalid text, blank, non-Monday serial, serial `60`, and an out-of-range serial. Save the source copy.
+3. Set the prepared workbook's editable `cfg_Settings.SourceFolder` to that copied folder, leave privacy/trust settings unchanged, run `Refresh All`, and record the `STATUS`, `DIAGNOSTIC` code/message, and whether `FACT`/`AGGREGATE` rows were suppressed.
+4. Run the existing native harness for the baseline and retain its evidence outside Git:
+
+   ```powershell
+   .\scripts\run_d3a_native_validation.ps1 `
+     -WorkbookTemplate "C:\ETLens\evidence\ETLens_D3a_Technical.xlsx" `
+     -OutputDirectory "C:\ETLens\evidence\native-date-validation"
+   ```
+
+5. To investigate a 1904 source, work on a copied source workbook and record its actual date system. Do not use the report workbook's `Date1904` property as a proxy. Numeric 1904 serials are outside the supported numeric contract because the provider does not expose source epoch metadata; use typed dates or record the case as unsupported/NOT RUN rather than applying a silent 1462-day shift.
+
+The expected native outcomes are: `46349 -> 2026-11-23`; midnight datetime PASS; non-midnight/fractional values `DATE_HAS_TIME`; numeric or invalid text `INVALID_TYPE`; blank `NULL_VALUE`; non-Monday `NON_MONDAY_DATE`; reserved/out-of-range serials `INVALID_TYPE`. Any mismatch, Formula.Firewall error, privacy prompt, stale snapshot or unexpected FACT publication is a FAIL/NOT RUN and must not be bypassed by changing global privacy settings.
+
 The first D3c gate is `scripts/preflight_d3a_windows.ps1`. It verifies Windows/PowerShell/path identity, repository SHA and M-source hashes without instantiating Excel COM or changing the repository. Only after this preflight reports PASS should the operator run the builder, native matrix and manual interruption gates.
 
 ## Native evidence package
